@@ -146,10 +146,19 @@ export async function verifyPwa(url, upgrade) {
       assert.match(missing[1], /Connect to finish downloading/)
       upgrade('reconnect')
       await context.setOffline(false)
+      await page.waitForFunction(async () => {
+        const key = (await caches.keys()).find((k) => k.startsWith('warteg:' + location.href + ':'))
+        return !!(await (await caches.open(key)).match(new URL('index.html', location.href)))
+      })
       await page.reload()
       await btn('continue').waitFor()
       await wait(() => document.querySelector('#connection')?.textContent.includes('Siap offline'))
-      console.log('Missing offline shell and reconnect repair passed')
+      const unexpected = errors.filter((e) =>
+        Array.isArray(e) ? e[0] !== 503 || e[1] !== url : !e.includes('503'),
+      )
+      assert.deepEqual(unexpected, [])
+      errors.length = 0
+      console.log('Missing offline shell gave expected 503. Reconnect repair passed')
     }
   } finally {
     console.log({ errors })

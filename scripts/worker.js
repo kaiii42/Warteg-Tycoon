@@ -4,12 +4,23 @@ const version = 'BUILD_ID'
 const assets = 'ASSET_LIST'
 const cacheName = prefix + version
 const urls = assets.map(([path]) => new URL(path, scope).href)
-const download = (cache) =>
-  cache.addAll(
-    urls.map(
-      (url, i) => new Request(url, { cache: 'reload', redirect: 'error', integrity: assets[i][1] }),
-    ),
-  )
+let downloading
+function download(cache) {
+  downloading ??= cache
+    .addAll(
+      urls.map(
+        (url, i) => new Request(url, { cache: 'reload', redirect: 'error', integrity: assets[i][1] }),
+      ),
+    )
+    .finally(() => {
+      downloading = undefined
+    })
+  return downloading
+}
+async function complete(cache) {
+  const keys = new Set((await cache.keys()).map((r) => r.url))
+  return urls.every((url) => keys.has(url))
+}
 const required = new Set(urls)
 const shell = scope + 'index.html'
 
@@ -33,12 +44,21 @@ self.addEventListener('activate', (event) => {
 })
 self.addEventListener('message', (event) => {
   if (event.data === 'activate') event.waitUntil(self.skipWaiting())
-  if (event.data === 'status')
+  if (event.data === 'status' || event.data === 'repair')
     event.waitUntil(
       (async () => {
-        const cache = await caches.open(cacheName)
-        const keys = new Set((await cache.keys()).map((r) => r.url))
-        event.ports[0]?.postMessage({ version, ready: urls.every((url) => keys.has(url)) })
+        let ready = false
+        try {
+          const cache = await caches.open(cacheName)
+          ready = await complete(cache)
+          if (!ready && event.data === 'repair') {
+            await download(cache)
+            ready = await complete(cache)
+          }
+        } catch {
+          /* Keep the existing release intact if the network or quota fails. */
+        }
+        event.ports[0]?.postMessage({ version, ready })
       })(),
     )
 })

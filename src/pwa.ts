@@ -77,22 +77,26 @@ export function activate() {
     renderAppStatus()
   }, 8000)
 }
-function check() {
-  const active = reg?.active
+let probe = 0,
+  retry = 0
+function check(attempt = 0) {
+  const active = reg?.active ?? worker?.controller
   if (!active) return
+  window.clearTimeout(retry)
+  const id = ++probe
   const pipe = new MessageChannel()
-  const timer = window.setTimeout(() => {
+  const finish = (ok: boolean) => {
+    window.clearTimeout(timer)
     pipe.port1.close()
-    ready = false
+    if (id !== probe) return
+    ready = ok
     renderAppStatus()
-  }, 6000)
-  pipe.port1.onmessage = (e) => {
-    clearTimeout(timer)
-    pipe.port1.close()
-    ready = !!e.data.ready
-    renderAppStatus()
+    if (!ok && navigator.onLine && attempt < 3)
+      retry = window.setTimeout(() => check(attempt + 1), 1500 * 2 ** attempt)
   }
-  active.postMessage('status', [pipe.port2])
+  const timer = window.setTimeout(() => finish(false), 10000)
+  pipe.port1.onmessage = (e) => finish(!!e.data.ready)
+  active.postMessage(navigator.onLine ? 'repair' : 'status', [pipe.port2])
 }
 export async function registerApp(notify: typeof inform) {
   inform = notify
@@ -114,7 +118,11 @@ export async function registerApp(notify: typeof inform) {
       renderAppStatus()
       check()
     })
-    reg = await worker.register('./sw.js', { scope: './', updateViaCache: 'none' })
+    // An existing worker can still serve and repair this release when the update request fails.
+    reg = await worker.getRegistration('./')
+    if (reg?.scope !== new URL('./', location.href).href) reg = undefined
+    if (!reg) reg = await worker.register('./sw.js', { scope: './', updateViaCache: 'none' })
+    else if (navigator.onLine) void reg.update().catch(() => {})
     function track() {
       const pending = reg?.installing
       pending?.addEventListener('statechange', () => {
@@ -140,7 +148,7 @@ export async function registerApp(notify: typeof inform) {
       },
       30 * 60 * 1000,
     )
-    await worker.ready
+    reg = await worker.ready
     check()
   } catch {
     ready = false
