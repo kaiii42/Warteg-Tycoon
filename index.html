@@ -7,11 +7,24 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
     />
     <meta name="theme-color" content="#124839" />
-    <title>WARTEG TYCOON · Small Kitchen. Big Dreams.</title>
-    <meta name="description" content="An Indonesian 3D restaurant management and interactive cooking simulator." />
+    <title>{{browserTitle}}</title>
+    <meta name="author" content="{{developer}}" />
+    <meta name="copyright" content="{{copyright}}" />
+    <meta name="description" content="{{description}}" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="{{homepage}}" />
+    <meta property="og:site_name" content="{{title}}" />
+    <meta property="og:title" content="{{browserTitle}}" />
+    <meta property="og:description" content="{{description}}" />
+    <meta property="og:image" content="{{homepage}}icon-512.png" />
+    <meta property="og:image:alt" content="{{title}} · {{tagline}}" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="{{browserTitle}}" />
+    <meta name="twitter:description" content="{{description}}" />
+    <meta name="twitter:image" content="{{homepage}}icon-512.png" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="Warteg Tycoon" />
+    <meta name="apple-mobile-web-app-title" content="{{shortName}}" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
@@ -31,7 +44,41 @@
   </head>
   <body>
     <div id="world"></div>
-    <div id="ui"><div id="loading">Memasak dunia…</div></div>
+    <div id="ui" inert>
+      <div id="loading" role="status">
+        <div><img src="./bowl.svg" alt="" width="94" height="58" /><br />{{title}}<small>{{credit}}</small><small>Memasak dunia…</small></div>
+      </div>
+    </div>
+    <button id="splash" aria-label="{{credit}} · {{title}} · Lewati / Skip">
+      <span aria-hidden="true">{{developerMark}}</span>
+      {{startupLogo}}
+    </button>
+    <script>
+      // Run independently of WebGL initialization, even on slow connections.
+      const splash = document.getElementById('splash')
+      const skipIntro = () => {
+        splash.remove()
+        document.getElementById('ui').inert = false
+        document.removeEventListener('keydown', skipKey, true)
+        clearTimeout(deadline)
+        splash.dispatchEvent(new Event('finish'))
+      }
+      function skipKey(event) {
+        if (event.key === 'Tab' || event.metaKey || event.ctrlKey || event.altKey) return
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        skipIntro()
+      }
+      const deadline = setTimeout(skipIntro, 2450)
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) skipIntro()
+      else {
+        splash.addEventListener('click', skipIntro)
+        splash.addEventListener('animationend', event => {
+          if (event.target === splash) skipIntro()
+        })
+        document.addEventListener('keydown', skipKey, true)
+      }
+    </script>
     <div id="layer"></div>
     <div id="toast" role="status"></div>
     <script type="module" src="/src/main.ts"></script>

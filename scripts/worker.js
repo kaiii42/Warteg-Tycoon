@@ -81,7 +81,7 @@ self.addEventListener('fetch', (event) => {
         if (repaired) return repaired
       } catch {}
       return new Response(
-        '<meta name="viewport" content="width=device-width"><title>WARTEG TYCOON</title><body style="background:#124839;color:#fff4d3;font:20px system-ui;padding:10%"><h1>WARTEG TYCOON</h1>Sambungkan ke internet untuk mengunduh game. Connect to finish downloading the game.<p><a style="color:#ffca30" href="./">Coba lagi · Retry</a>',
+        '<meta name="viewport" content="width=device-width"><title>__PAGE_TITLE__</title><body style="background:#124839;color:#fff4d3;font:20px system-ui;padding:10%"><h1>__GAME_TITLE__</h1>Sambungkan ke internet untuk mengunduh game. Connect to finish downloading the game.<p><a style="color:#ffca30" href="./">Coba lagi · Retry</a>',
         { status: 503, headers: { 'content-type': 'text/html;charset=utf-8' } },
       )
     })(),

@@ -265,6 +265,7 @@ export async function loop(page, snap, mobile = false) {
   await click('quit')
   await page.locator('[data-do="continue"]').waitFor()
   await page.reload()
+  await page.locator('#splash').waitFor({ state: 'detached' })
   await page.locator('[data-do="continue"]').waitFor()
   await click('continue')
   if (guided) {

@@ -1,3 +1,4 @@
+import { brand } from '../brand'
 const paths = {
   map: '<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/>',
   run: '<circle cx="16" cy="4" r="2"/><path d="M4 10l5-4 5 2 3 4h4M13 8l-4 6 6 2-2 5M9 14l-4 5H2"/>',
@@ -28,7 +29,8 @@ const paths = {
 export type Icon = keyof typeof paths
 export const icon = (k: Icon) =>
   '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' + paths[k] + '</svg>'
-export function logo() {
+export function logo(prefix = '') {
+  const [first, second] = brand.title.split(' ')
   const word = (name: string, y: number, fill: string, width: number) =>
     [
       [24, 14, '#073b30'],
@@ -41,11 +43,11 @@ export function logo() {
           `<text x="300" y="${y + Number(dy)}" textLength="${width}" lengthAdjust="spacingAndGlyphs" fill="${c}" stroke="${c}" stroke-width="${n}">${name}</text>`,
       )
       .join('')
-  return `<svg class="logo" viewBox="0 0 600 455" role="img" aria-label="Warteg Tycoon. Small Kitchen. Big Dreams.">
+  return `<svg class="logo" viewBox="0 0 600 455" role="img" aria-label="${brand.title} · ${brand.tagline}">
  <defs>
- <linearGradient id="yolk" x2="0" y2="1"><stop stop-color="#ffe568"/><stop offset=".54" stop-color="#ffce2d"/><stop offset="1" stop-color="#ff9b0e"/></linearGradient>
- <linearGradient id="rice" x2="0" y2="1"><stop stop-color="#fffff6"/><stop offset="1" stop-color="#fff0c9"/></linearGradient>
- <path id="banner" d="M105 426 Q300 400 495 426"/>
+ <linearGradient id="${prefix}yolk" x2="0" y2="1"><stop stop-color="#ffe568"/><stop offset=".54" stop-color="#ffce2d"/><stop offset="1" stop-color="#ff9b0e"/></linearGradient>
+ <linearGradient id="${prefix}rice" x2="0" y2="1"><stop stop-color="#fffff6"/><stop offset="1" stop-color="#fff0c9"/></linearGradient>
+ <path id="${prefix}banner" d="M105 426 Q300 400 495 426"/>
  </defs>
  <g transform="rotate(-4 300 250)">
  <g fill="#fffbd7">
@@ -55,11 +57,11 @@ export function logo() {
  <path fill="#ffcf31" d="M185 101l-43-32 10-9 41 34ZM205 84l-24-42 13-4 17 42ZM409 93l35-40 11 9-40 37ZM389 74l11-39 14 4-20 41Z"/>
  <image href="./bowl.svg" x="181" y="32" width="238" height="148"/>
  <g text-anchor="middle" stroke-linejoin="round" font-family="Lilita One" font-size="156" letter-spacing="-3">
- ${word('WARTEG', 257, 'url(#rice)', 548)}
- ${word('TYCOON', 372, 'url(#yolk)', 514)}
+ ${word(first, 257, 'url(#' + prefix + 'rice)', 548)}
+ ${word(second, 372, 'url(#' + prefix + 'yolk)', 514)}
  </g>
  <path d="M108 395L39 403 63 423 52 454 139 441 145 408M492 395L561 403 537 423 548 454 461 441 455 408" fill="#b52c1a" stroke="#083f31" stroke-width="7" stroke-linejoin="round"/>
  <path d="M92 384Q300 355 508 384L505 440Q300 411 95 440Z" fill="#ed4826" stroke="#083f31" stroke-width="8" stroke-linejoin="round"/>
- <text font-family="Lilita One" font-size="32" letter-spacing=".4" text-anchor="middle" fill="#fff8d8"><textPath href="#banner" startOffset="50%">Small Kitchen. Big Dreams.</textPath></text>
+ <text font-family="Lilita One" font-size="32" letter-spacing=".4" text-anchor="middle" fill="#fff8d8"><textPath href="#${prefix}banner" startOffset="50%">${brand.tagline}</textPath></text>
  </g></svg>`
 }

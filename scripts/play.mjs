@@ -42,6 +42,7 @@ try {
   }
   await page.goto(process.env.GAME_URL || 'http://127.0.0.1:5173/')
   await button('career').waitFor({ timeout: 25000 })
+  await page.locator('#splash').waitFor({ state: 'detached' })
   await snap('title')
   if (process.argv.includes('sizes')) {
     for (const [width, height] of [

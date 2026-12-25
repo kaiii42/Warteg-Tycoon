@@ -1,4 +1,5 @@
-# Small Kitchen. Big Dreams.
+# WARTEG TYCOON
+Small Kitchen, Big Dreams. · Made by Developer Jae · © 2026 Jae
 Run Warteg Melati, an original neighborhood restaurant. Learn the kitchen in first person, switch perspectives to explore, and turn ingredient purchases into meals and profit. Indonesian is the default interface language. Street signs remain Indonesian.
 
 One continuous neighborhood uses a walk-through storefront, fixed-step movement and simplified solid footprints. Menus suspend world time. Cooking uses its own timing challenge while the station panel is active. Career starts at Rp5,000,000 with four seats. Sandbox has ten times the capital and its own save. Quantities and Rupiah are integers.

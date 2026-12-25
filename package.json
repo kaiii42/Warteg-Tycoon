@@ -1,7 +1,15 @@
 {
   "name": "warteg-tycoon",
-  "description": "Small Kitchen. Big Dreams. An Indonesian cooking and restaurant simulation.",
-  "version": "0.3.0",
+  "version": "0.3.1",
+  "author": "Jae",
+  "description": "An Indonesian 3D restaurant management and interactive cooking simulator.",
+  "homepage": "https://kaiii42.github.io/Warteg-Tycoon/",
+  "branding": {
+    "title": "WARTEG TYCOON",
+    "shortName": "Warteg Tycoon",
+    "tagline": "Small Kitchen, Big Dreams.",
+    "year": 2026
+  },
   "private": true,
   "type": "module",
   "scripts": {

@@ -1,3 +1,4 @@
+import { brand } from '../brand'
 import { rp, t, type State } from '../core/game'
 import { chapter, destination, missions, nextTask, targets, viableMenu, type Task } from '../core/guide'
 import { actions, key, type Action } from '../core/bindings'
@@ -129,7 +130,7 @@ function command(task: Task, touch: boolean) {
 }
 export function intro(s: State, touch: boolean) {
   return `<div class="story"><div class="chapter"><img src="./bowl.svg" alt="">${t('Bab 1', 'Chapter 1')} · Warteg Melati</div>
- <h1>${t('Awal Sebuah Perjalanan', 'A New Beginning')}</h1><em>Small Kitchen. Big Dreams.</em>
+ <h1>${t('Awal Sebuah Perjalanan', 'A New Beginning')}</h1><em>${brand.tagline}</em>
  <p>${t('Hari ini kamu membuka warteg kecil di lingkungan Melati. Dapur sederhana, empat kursi, dan modal', 'Today you open a small warteg in Melati. You have a simple kitchen, four seats and')} <strong>${rp(s.balance)}</strong>${t(' jadi awal usahamu.', ' in starting capital.')}</p>
  <div class="today">${icon('book')}<div><strong>${t('Misi hari ini', 'Today’s mission')}</strong><p>${t('Belanja, masak nasi dan lauk, layani pelanggan pertama, lalu hitung laba.', 'Shop for supplies, cook rice and a side, serve your first guest and check your profit.')}</p></div></div>
  <p>${t('Impianmu? Memperbesar dapur, punya tim sendiri dan membuka cabang.', 'Your dream is a bigger kitchen, your own team and new branches.')}</p>

@@ -1,4 +1,18 @@
 # Changelog
+
+## 0.3.1
+
+**WARTEG TYCOON | Made by Developer Jae**
+
+*Small Kitchen, Big Dreams.*
+
+- Added a skippable developer introduction followed by the game logo. Reduced-motion settings bypass the animation.
+- Added About Game, main menu and pause menu credits, plus offline license notices for Three.js, Lilita One and Nunito.
+- Updated the title screen, browser title, install description and social previews. The gameplay HUD stays clear of developer branding.
+- Preserved saved careers, the ten-mission guide and touch controls.
+
+© 2026 Jae
+
 ## 0.3.0
 - Added simultaneous stick and camera control, contextual taps and cooking gestures, touch settings, a collapsible tracker and portrait rotation guidance.
 - Added device-aware graphics, five manual presets, advanced overrides, interruption handling and development-only mobile diagnostics.

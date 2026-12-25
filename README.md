@@ -1,11 +1,23 @@
 # WARTEG TYCOON
-**Small Kitchen. Big Dreams.** Run Warteg Melati, a neighborhood Indonesian restaurant. Walk to the market, cook six dishes in 3D, set prices, take orders, serve customers and balance the books.
+**Made by Developer Jae**
+
+*Small Kitchen, Big Dreams.*
+
+Run Warteg Melati, a neighborhood Indonesian restaurant. Walk to the market, cook six dishes in 3D, set prices, take orders, serve customers and balance the books.
 
 [Play WARTEG TYCOON](https://kaiii42.github.io/Warteg-Tycoon/) · [Release checks](https://github.com/kaiii42/Warteg-Tycoon/actions/workflows/pages.yml) · [Known limitations](KNOWN_ISSUES.md)
 
-Version 0.3.0 is a playable early build. The first day covers the kitchen, street, market, two tables and a daily ledger. Staff scheduling and construction are planned. The game uses TypeScript and Three.js with English and Indonesian text.
+Version 0.3.1 is a playable early build. The first day covers the kitchen, street, market, two tables and a daily ledger. Staff scheduling and construction are planned. The game uses TypeScript and Three.js with English and Indonesian text.
 
 ![Warteg Melati title screen](screenshots/title.jpg)
+
+## About the game
+
+Created & developed by **Jae**. Game development, gameplay design and creative direction by Jae. © 2026 Jae.
+
+Tap or press a key to skip the introduction. Reduced-motion mode skips the animation automatically. Open the information button on the title screen or **Credits** in the pause menu for third-party acknowledgments. The developer credit at the bottom of the main menu opens **About Game**.
+
+[View the phone credits screen](screenshots/credits-phone.jpg)
 
 ## Start playing
 
@@ -76,4 +88,4 @@ Use Node.js 22.16 or newer with npm and local Chrome for browser checks. Run `np
 - Pushes to `main` and manual runs on `main` deploy through GitHub Actions after package installation, tests, type checking, production audit and browser checks. The workflow sets Vite’s base from the repository name. Pull requests only run checks.
 - See PROJECT_STATE.md for current scope, known limits and the next task.
 
-All 3D models, procedural surfaces, UI artwork and synthesized effects were made for this project. Three.js is MIT licensed. Lilita One and Nunito are bundled via Fontsource under SIL Open Font License 1.1. License files are in public/licenses and the production archive.
+All 3D models, procedural surfaces, UI artwork and synthesized effects were made for this project. [Three.js](public/licenses/three.txt) is MIT licensed. TypeScript is provided by Microsoft under Apache 2.0. [Lilita One](public/licenses/lilita-one.txt) and [Nunito](public/licenses/nunito.txt) are bundled via Fontsource under SIL Open Font License 1.1. License files are in public/licenses and the production archive.

@@ -1,8 +1,5 @@
 {
   "id": "./",
-  "name": "WARTEG TYCOON",
-  "short_name": "Warteg Tycoon",
-  "description": "An Indonesian 3D restaurant management and interactive cooking simulator.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

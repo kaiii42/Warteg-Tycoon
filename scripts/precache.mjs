@@ -4,11 +4,16 @@ const paths = readdirSync('dist', { recursive: true })
   .map((p) => p.replaceAll('\\', '/'))
   .filter(
     (p) =>
-      /^(assets\/)?[\w.-]+\.(html|css|js|woff2?|svg|png|webmanifest|glb|ogg|wav)$/.test(p) &&
-      p !== 'sw.js',
+      /^((assets|licenses)\/)?[\w.-]+\.(html|css|js|woff2?|svg|png|webmanifest|glb|ogg|wav|txt)$/.test(
+        p,
+      ) && p !== 'sw.js',
   )
   .sort()
+const pageTitle = readFileSync('dist/index.html', 'utf8').match(/<title>([^<]+)<\/title>/)[1]
+const { name } = JSON.parse(readFileSync('dist/manifest.webmanifest', 'utf8'))
 const worker = readFileSync('scripts/worker.js', 'utf8')
+  .replace('__PAGE_TITLE__', pageTitle)
+  .replace('__GAME_TITLE__', name)
 const hash = createHash('sha256').update(worker)
 const assets = paths.map((path) => {
   const data = readFileSync('dist/' + path)

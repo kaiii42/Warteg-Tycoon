@@ -2,6 +2,9 @@ import './ui/style.css'
 import './ui/kitchen.css'
 import './ui/guide.css'
 import './ui/mobile.css'
+import './ui/identity.css'
+import { brand } from './brand'
+import { credits } from './ui/credits'
 import { activate, installGame, registerApp, renderAppStatus } from './pwa'
 import { transfers } from './ui/transfers'
 import {
@@ -91,7 +94,7 @@ function menu() {
  ${slots.length ? button('slots', t('Pilih Permainan', 'Choose game'), 'save', 'choice') : button('sandbox', t('Mode Sandbox', 'Sandbox Mode'), 'box', 'choice')}
  <div class="row">${round('settings', t('Pengaturan', 'Settings'), 'settings')}${round('controls', t('Kontrol', 'Controls'), 'controls')}${round('credits', t('Kredit', 'Credits'), 'info')}</div></div>
  <div class="row top">${button('language', prefs.lang.toUpperCase(), 'globe', 'pill')}${round('sound', t('Suara', 'Sound'), prefs.sound ? 'audio' : 'muted')}${document.fullscreenEnabled ? round('fullscreen', t('Layar penuh', 'Fullscreen'), 'fullscreen') : ''}</div>
- <div class="app-footer">${appButtons}<div class="version">v0.3.0<span id="connection"></span></div></div></div>`
+ <div class="app-footer">${appButtons}<button data-do="about" class="version" aria-label="${t('Tentang game', 'About Game')}"><b>${brand.credit}</b><span>v${brand.version} · ${brand.copyright}<span id="connection"></span></span></button></div></div>`
   renderAppStatus()
 }
 function layout() {
@@ -273,6 +276,7 @@ function pause() {
       button('dashboard', t('Laporan', 'Dashboard'), 'coin') +
       button('settings', t('Pengaturan', 'Settings'), 'settings') +
       button('controls', t('Kontrol', 'Controls'), 'controls') +
+      button('credits', t('Kredit', 'Credits'), 'info') +
       appButtons +
       button('quit', t('Simpan & Menu Utama', 'Save & main menu')),
   )
@@ -470,6 +474,7 @@ async function action(id: string) {
     return
   }
   if (id === 'back') {
+    if (state && layer.querySelector('.credits')) return pause()
     close()
     return
   }
@@ -576,13 +581,10 @@ async function action(id: string) {
     if (state) hud()
     else menu()
   }
-  if (id === 'credits')
-    dialog(
-      t('Kredit', 'Credits'),
-      '<h3>WARTEG TYCOON</h3><p>Small Kitchen. Big Dreams.</p><p>' +
-        t('Model 3D dan ilustrasi orisinal.', 'Original illustrations and 3D models.') +
-        '</p><p>Three.js · MIT<br>Lilita One + Nunito · SIL OFL</p>',
-    )
+  if (id === 'credits' || id === 'about') {
+    const page = credits(id === 'about')
+    return dialog(page.heading, page.body)
+  }
   if (id === 'use') return use()
   if (state) {
     const k = state.kitchen
@@ -989,6 +991,22 @@ async function start() {
       notify(t('Ada simpanan yang tidak dapat dibaca.', 'An unreadable save was skipped.'))
   } catch {
     notify(t('Simpanan tidak tersedia', 'Could not read saves'))
+  }
+  // Let the browser paint and accept skips before the first WebGL shader compilation.
+  const introScreen = el('splash')
+  if (introScreen) {
+    await new Promise<void>((resolve) => {
+      introScreen.addEventListener('finish', () => resolve(), { once: true })
+    })
+    await new Promise<void>((resolve) => {
+      const queue = new MessageChannel()
+      queue.port1.onmessage = () => {
+        queue.port1.close()
+        queue.port2.close()
+        resolve()
+      }
+      queue.port2.postMessage(null)
+    })
   }
   view = new View()
   el('world').append(view.canvas)
