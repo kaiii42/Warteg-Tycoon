@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#124839" />
+    <title>WARTEG TYCOON · Small Kitchen. Big Dreams.</title>
+    <meta name="description" content="An Indonesian 3D restaurant management and interactive cooking simulator." />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Warteg Tycoon" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./bowl.svg" />
+    <script>
+      addEventListener('error', function (event) {
+        if (event.target instanceof HTMLScriptElement || event.target.rel === 'stylesheet') {
+          document.addEventListener('DOMContentLoaded', showRetry)
+          showRetry()
+        }
+        function showRetry() {
+          const message = document.getElementById('loading')
+          if (message) message.innerHTML = '<a style="color:inherit" href="./">Sambungkan ke internet · Reconnect and retry</a>'
+        }
+      }, true)
+    </script>
+  </head>
+  <body>
+    <div id="world"></div>
+    <div id="ui"><div id="loading">Memasak dunia…</div></div>
+    <div id="layer"></div>
+    <div id="toast" role="status"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

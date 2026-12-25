@@ -1,0 +1,213 @@
+import {
+  available,
+  current,
+  deposit,
+  dishes,
+  ingredients,
+  itemName,
+  items,
+  perform,
+  plate,
+  portions,
+  putBack,
+  quality,
+  recipes,
+  startBatch,
+  steps,
+  type Dish,
+  type Kitchen,
+  advanceHeat,
+} from '../core/kitchen'
+import { t, rp } from '../core/game'
+import type { Station } from '../world/layout'
+import { name } from './text'
+
+export const act = (id: string, text: string, primary = false, disabled = false) =>
+  `<button data-do="${id}" ${disabled ? 'disabled' : ''} class="${primary ? 'primary' : ''}">${text}</button>`
+export const line = (a: string, b: string) =>
+  `<div class="line"><span>${a}</span><strong>${b}</strong></div>`
+export function held(k: Kitchen) {
+  const b = k.batch
+  if (b) return recipes[b.dish].title + '  →  ' + name(steps[current(b)]?.at ?? 'display')
+  if (portions(k.plate))
+    return dishes
+      .filter((i) => k.plate[i])
+      .map((i) => recipes[i].title + ' ×' + k.plate[i]!.count)
+      .join(' + ')
+  return ''
+}
+export function inventory(k: Kitchen, balance: number) {
+  return (
+    line(t('Dana tersedia', 'Cash on hand'), rp(balance)) +
+    act('book', t('Buku resep', 'Recipe book'), true) +
+    ingredients.map((i) => line(itemName(i), k.stock[i] + ' ' + items[i].unit)).join('')
+  )
+}
+export function book(k: Kitchen, choose = false) {
+  return dishes
+    .map((i) => {
+      const r = recipes[i],
+        ok = available(k, i),
+        full = (k.trays[i]?.count ?? 0) + r.yieldCount > 24
+      const needs = ingredients
+        .filter((j) => r.needs[j])
+        .map(
+          (j) =>
+            `<span class="${k.stock[j] < (r.needs[j] ?? 0) ? 'missing' : ''}">${itemName(j)} ${r.needs[j]}${items[j].unit}</span>`,
+        )
+        .join(' · ')
+      return `<div class="entry"><h3>${r.title} ×${r.yieldCount}</h3><p>${needs}</p><small>${r.actions.map((a) => name(steps[a].at)).join(' → ')}</small>
+   ${choose ? act('take-' + i, full ? t('Baki penuh', 'Tray full') : ok ? t('Ambil bahan', 'Take ingredients') : t('Stok kurang', 'Low stock'), false, full || !ok || !!k.batch || !!portions(k.plate)) : ''}</div>`
+    })
+    .join('')
+}
+function assembly(k: Kitchen) {
+  const list = dishes.filter((i) => k.trays[i] || k.plate[i])
+  if (!list.length)
+    return (
+      '<p>' +
+      t('Bawa masakan ke sini untuk mengisi baki.', 'Bring a cooked batch here to fill a tray.') +
+      '</p>'
+    )
+  return (
+    '<p>' +
+    t('Piring bersih', 'Clean plates') +
+    ' · ' +
+    k.plates +
+    '</p>' +
+    list
+      .map((i) => {
+        const f = k.trays[i],
+          p = k.plate[i]
+        return line(
+          recipes[i].title +
+            '<br><small>' +
+            (f?.count ?? 0) +
+            ' · ' +
+            quality((f ?? p)!.quality) +
+            '</small>',
+          act('undo-' + i, '−', false, !p) +
+            ' ' +
+            (p?.count ?? 0) +
+            ' ' +
+            act(
+              'plate-' + i,
+              '+',
+              false,
+              !f || portions(k.plate) >= 8 || (!k.plates && !portions(k.plate)),
+            ),
+        )
+      })
+      .join('') +
+    (portions(k.plate) ? act('back', t('Bawa piring', 'Carry plate'), true) : '')
+  )
+}
+export function kitchenPanel(k: Kitchen, at: Station) {
+  const b = k.batch
+  if (!b) {
+    if (at === 'display') return assembly(k)
+    if (at === 'pantry') return act('inventory', t('Lihat stok', 'Inspect stock')) + book(k, true)
+    if (portions(k.plate)) return '<p>' + held(k) + '</p>'
+    return (
+      '<p>' +
+      t(
+        'Ambil bahan di lemari stok, di ujung kanan dapur.',
+        'Take ingredients from storage at the right end of the kitchen.',
+      ) +
+      '</p>' +
+      act('book', t('Buku resep', 'Recipe book'))
+    )
+  }
+  const op = steps[current(b)]
+  const info = '<h3>' + recipes[b.dish].title + ' · ' + quality(b.score) + '</h3>'
+  if (!op && at === 'display')
+    return info + act('deposit', t('Isi baki', 'Fill tray') + ' ×' + recipes[b.dish].yieldCount, true)
+  if (!op || at !== op.at)
+    return (
+      info +
+      '<p>→ ' +
+      name(op?.at ?? 'display') +
+      '</p>' +
+      (!b.index && !b.hits && !b.running
+        ? act('return', t('Kembalikan bahan', 'Return ingredients'))
+        : '')
+    )
+  const stage = t(op.id, op.en)
+  const meter = '<div class="meter"><i id="meter"></i></div><p id="progress"></p>'
+  if (op.seconds)
+    return (
+      info +
+      '<p>' +
+      stage +
+      ' · ' +
+      op.temp +
+      ' °C</p>' +
+      meter +
+      (current(b) === 'fry'
+        ? '<label>' +
+          t('Api', 'Heat') +
+          `<input type="range" min="1" max="3" value="${b.heat}" id="heat"></label>`
+        : '') +
+      act(
+        'perform',
+        b.running
+          ? op.hits > b.hits + 1
+            ? t('Balik', 'Turn over')
+            : t('Angkat', 'Finish')
+          : t('Nyalakan', 'Start'),
+        true,
+      )
+    )
+  return (
+    info +
+    '<p>' +
+    t('Tekan saat garis melewati warna hijau.', 'Press when the line crosses green.') +
+    '</p>' +
+    meter +
+    act('perform', stage + ' · ' + b.hits + '/' + op.hits, true)
+  )
+}
+let rhythm = 0
+export function animateCooking(k: Kitchen, dt: number) {
+  const b = k.batch,
+    marker = document.getElementById('meter')
+  if (!marker || !b) return
+  const op = steps[current(b)]
+  if (!op) return
+  const heat = document.getElementById('heat') as HTMLInputElement | null
+  if (heat) b.heat = Number(heat.value)
+  if (op.seconds) advanceHeat(b, dt)
+  else rhythm = (rhythm + dt * 0.915) % 2
+  const ratio = op.seconds
+    ? b.elapsed / ((op.seconds * (b.hits + 1)) / op.hits)
+    : 1 - Math.abs(rhythm - 1)
+  const pos = op.seconds ? Math.min(1, ratio * 0.5) : ratio
+  marker.style.left = pos * 100 + '%'
+  const status = document.getElementById('progress')!
+  status.textContent = op.seconds
+    ? Math.round(b.temp) +
+      ' °C · ' +
+      Math.floor(ratio * 100) +
+      '% ' +
+      (ratio > 1.2 ? t('Terlalu lama!', 'Overcooking!') : t('Target 100%', 'Aim for 100%'))
+    : ''
+  const btn = document.querySelector<HTMLButtonElement>('[data-do="perform"]')!
+  btn.disabled = !!(op.seconds && b.running && ratio < 0.7)
+}
+export function kitchenAction(k: Kitchen, id: string, at: Station) {
+  const [command, value] = id.split('-'),
+    dish = value as Dish
+  switch (command) {
+    case 'take':
+      return startBatch(k, dish)
+    case 'return':
+      return putBack(k)
+    case 'deposit':
+      return deposit(k)
+    case 'undo':
+    case 'plate':
+      return plate(k, dish, command === 'undo')
+    case 'perform':
+      return perform(k, at, Math.min(1, 1.36 - 2.6 * Math.abs(Math.abs(rhythm - 1) - 0.5)))
+  }
+}

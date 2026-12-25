@@ -1,0 +1,68 @@
+import type { View } from '../engine/view'
+import type { State } from '../core/game'
+import { solids } from '../world/layout'
+import { installed } from '../pwa'
+import { marketOpen } from '../core/day'
+export function diagnostics(view: View) {
+  const panel = document.createElement('pre')
+  panel.style.cssText =
+    'position:fixed;left:10px;top:21%;padding:12px;background:#100d22e8;color:#ddd6ff;pointer-events:none;z-index:7;font:13px monospace'
+  panel.hidden = true
+  let storage = 'SW unavailable'
+  if ('serviceWorker' in navigator) {
+    storage = 'Checking SW'
+    void Promise.all([navigator.serviceWorker.getRegistration(), window.caches?.keys()])
+      .then(([worker, names]) => {
+        const count = names?.filter((name) =>
+          name.startsWith('warteg:' + new URL('./', location.href).href + ':'),
+        ).length
+        storage =
+          'SW ' + (worker?.active?.state ?? 'inactive') + ' • offline caches ' + (count ?? 'unavailable')
+      })
+      .catch(() => (storage = 'Storage unavailable'))
+  }
+  document.body.append(panel)
+  let frames = 0,
+    elapsed = 0
+  return {
+    toggle: () => {
+      panel.hidden = !panel.hidden
+    },
+    update: (s: State | undefined, dt: number) => {
+      const metrics = document.getElementById('metrics')
+      if (panel.hidden && !metrics) return
+      frames++
+      elapsed += dt
+      if (elapsed < 0.4) return
+      const r = view.renderer,
+        c = view.camera.position
+      const memory = (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory
+      panel.textContent = [
+        'WARTEG / DIAGNOSTICS',
+        'DPR ' +
+          devicePixelRatio +
+          ' • ' +
+          view.config.preset +
+          ' • ' +
+          (s ? s.business.queue.length + Number(marketOpen(s)) : 1) +
+          ' active NPCs',
+        memory
+          ? 'JS heap ' + Math.round(memory.usedJSHeapSize / 1048576) + ' MB'
+          : 'JS heap unavailable',
+        (installed() ? 'Standalone' : 'Browser') + ' • ' + storage,
+        Math.round(frames / elapsed) + ' fps • ' + ((elapsed * 1000) / frames).toFixed(1) + ' ms',
+        r.domElement.width + ' × ' + r.domElement.height,
+        r.info.render.calls + ' calls / ' + r.info.render.triangles + ' triangles',
+        r.info.memory.textures + ' textures • ' + solids.length + ' colliders',
+        s ? 'Warung / ' + s.camera : 'Title',
+        'Camera ' + [c.x, c.y, c.z].map((n) => n.toFixed(2)).join(', '),
+        s
+          ? 'Player ' + s.player.x.toFixed(2) + ', ' + s.player.z.toFixed(2) + ' • save v' + s.version
+          : '',
+        document.pointerLockElement ? 'Pointer lock' : 'Free cursor',
+      ].join('\n')
+      if (metrics) metrics.textContent = panel.textContent
+      elapsed = frames = 0
+    },
+  }
+}

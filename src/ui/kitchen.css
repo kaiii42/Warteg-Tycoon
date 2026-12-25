@@ -1,0 +1,156 @@
+.entry {
+  background: #efe7c8;
+  padding: 13px 15px;
+  border-radius: 15px;
+  display: grid;
+  gap: 6px;
+  font-size: 15px;
+}
+.entry button {
+  margin-top: 4px;
+}
+.entry small,
+small {
+  font-weight: 900;
+  color: #3c7360;
+}
+.missing {
+  color: #b13725;
+}
+.line button {
+  padding: 5px 11px;
+  min-width: 38px;
+  background: #ffc842;
+}
+.meter {
+  height: 26px;
+  position: relative;
+  margin: 8px 0;
+  border: 3px solid var(--ink);
+  border-radius: 50px;
+  background: linear-gradient(to right, #ffca43 37%, #5ac983 37% 63%, #ffca43 63%, #ffca43 74%, #ef5a2c);
+}
+.meter i {
+  position: absolute;
+  width: 8px;
+  background: white;
+  box-shadow: 0 0 0 3px var(--ink);
+  height: 32px;
+  top: -6px;
+  border-radius: 7px;
+  transform: translateX(-50%);
+}
+#progress:empty {
+  display: none;
+}
+#held {
+  max-width: 42vw;
+  position: absolute;
+  top: 13%;
+  left: 2vw;
+  color: #fff2b8;
+  background: #0b4334ec;
+  padding: 9px 15px;
+  border-radius: 14px;
+}
+#held:empty {
+  display: none;
+}
+body:has(#meter) #ui {
+  visibility: hidden;
+}
+.backdrop:has(#meter) {
+  place-items: center end;
+  backdrop-filter: none;
+  background: linear-gradient(90deg, transparent 42%, #071e1c66);
+  padding: 3vw;
+}
+.panel:has(#meter) {
+  width: min(40vw, 460px);
+}
+@media (max-aspect-ratio: 6/5) {
+  .backdrop:has(#meter) {
+    place-items: end center;
+    background: linear-gradient(transparent 38%, #071e1c88);
+  }
+  .panel:has(#meter) {
+    width: min(92vw, 480px);
+    max-height: 56dvh;
+  }
+}
+@media (max-height: 540px) {
+  .panel:has(#meter) .stack {
+    gap: 6px;
+  }
+  .panel:has(#meter) header {
+    margin-bottom: 5px;
+  }
+}
+.title .top {
+  max-width: none;
+}
+.tip:disabled {
+  opacity: 1;
+  pointer-events: none;
+}
+@media (min-aspect-ratio: 6/5) and (max-aspect-ratio: 3/2) {
+  .brand {
+    width: 40vw;
+  }
+}
+@media (max-width: 400px) {
+  .hud {
+    font-size: 12px;
+    left: 8px;
+  }
+  .badge {
+    padding: 0.52em 0.66em;
+  }
+  .touch #held {
+    top: 18%;
+  }
+  .touch .objective {
+    top: 31%;
+    font-size: 12px;
+  }
+}
+@media (max-height: 730px) and (orientation: portrait) {
+  .panel:has(#meter) {
+    padding: 10px 16px;
+  }
+  .panel:has(#meter) .stack {
+    gap: 5px;
+  }
+  .panel:has(#meter) header {
+    margin-bottom: 4px;
+  }
+}
+.objective {
+  background: #073e32df;
+  padding: 10px 14px;
+  border-radius: 16px;
+}
+@media (max-width: 760px) {
+  #held {
+    top: 29%;
+    left: 10px;
+    max-width: 60vw;
+    font-size: 13px;
+  }
+  .touch .objective {
+    max-width: 53vw;
+    top: 36%;
+  }
+}
+@media (max-height: 540px) {
+  #held {
+    top: 17%;
+    right: 12px;
+    left: auto;
+    font-size: 13px;
+  }
+  .touch .objective {
+    top: 19%;
+    font-size: 12px;
+  }
+}

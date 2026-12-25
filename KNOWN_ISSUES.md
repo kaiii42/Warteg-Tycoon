@@ -1,0 +1,13 @@
+# Known limitations
+- Early build. Only the restaurant, its street and market are accessible. Adjacent houses are scenery.
+- Collisions approximate furniture and structures. The overhead view is constrained by the roof. Graphics and touch control performance on physical phones has not been measured.
+- The six starter recipes use shared timing challenges. Closing the station panel suspends cooking. Storage currently pools all stock without refrigeration, fuel consumption or spoilage.
+- A single market vendor supplies the kitchen. Neighbors and customer routes are simplified. Customers can overlap the player. Two tables host up to two concurrent guests with one waiting order at the till. Multiple parties and individual seat selection are pending.
+- The schedule and weather follow game time and a fixed six-day rotation. Opening hours are preset. Storms have rain without lightning. The sign on the building is decorative.
+- One save and one previous valid snapshot per mode in IndexedDB. Installed apps, browsers, origins and devices can have separate storage. There is no cloud sync. Eviction or clearing site data can remove both copies. Export important progress from the main menu.
+- Offline play needs a complete first download over HTTPS or localhost. Native installation, fullscreen, audio resumption and orientation locking depend on the browser. A system kill may lose progress since the last successful save.
+- Anti-aliasing changes take effect on the next launch. Resolution is additionally bounded by the display pixel ratio. Touch buttons and the stick are capped to fit small screens.
+- F10 includes eight commands. The full trainer, appearance editor, staff, construction and branches are future work.
+- Cabinet stock above six portions uses six models and an exact count. A batch uses a preparation kit until cooked. The game currently serves dine-in orders only.
+- The first-day guide adapts to existing systems. Storage is automatic, clearing the table includes wiping it, and one wash action returns the clean plate. Animations are procedural and small hand contacts can vary with the pose.
+- Browser walking tests use simulated time. No real-device or sustained frame-rate claim.

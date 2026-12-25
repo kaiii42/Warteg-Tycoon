@@ -1,0 +1,19 @@
+# Changelog
+## 0.3.0
+- Added simultaneous stick and camera control, contextual taps and cooking gestures, touch settings, a collapsible tracker and portrait rotation guidance.
+- Added device-aware graphics, five manual presets, advanced overrides, interruption handling and development-only mobile diagnostics.
+- Added install metadata, scoped offline packs, player-confirmed updates, save export, import and recovery. The save schema remains at version 4.
+- Added touch-only and offline production walkthroughs and a GitHub Pages deployment workflow.
+## 0.2.0
+- Fixed the oversized torso and rigid seated limbs with a shared articulated rig, seat anchors, eating and drinking poses and distance-based routes.
+- Replaced six fixed placeholder food shapes with dish meshes driven by actual portions. Added live tray labels, plate layouts and served dish quality.
+- Separated tracked objectives, guest tickets, held items and highlighted interactions. Added a skippable career introduction, ten saved missions, milestone targets, help and remappable keys.
+- Added isolated development commands and culled hidden street geometry from indoor views. Migrated earlier saves to schema 4.
+
+## 0.1.0
+- Added the Warteg Melati street, kitchen and dining room, movement and five camera perspectives.
+- Added a bilingual menu, responsive input, quality controls, career and sandbox saves, diagnostics and browser smoke tests.
+- Added six measured batch recipes, interactive preparation, cooking close-ups, tray stock, plate assembly and local sound effects.
+- Connected market shopping, priced orders, seating, payment, table cleanup, dishwashing and a daily ledger.
+- Added a walking map, daily market changes, weather, changing lighting, opening hours and an isolated F10 test session.
+- Migrated earlier saves to schema 3 and tested production hosting under a subdirectory.

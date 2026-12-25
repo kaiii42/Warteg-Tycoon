@@ -1,0 +1,12 @@
+body[data-layout='mobile'] .panel {
+  max-width: min(95vw, 410px);
+  font-size: 14px;
+}
+body[data-layout='mobile'] .tracker {
+  width: 245px;
+  font-size: 13px;
+}
+body[data-layout='desktop'] .tracker {
+  width: min(303px, 45vw);
+  font-size: 15px;
+}

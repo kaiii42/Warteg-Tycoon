@@ -1,0 +1,9 @@
+# Project state
+0.3.0 integrates the gameplay overhaul with mobile and PWA milestones 9–13. Next gameplay work remains milestone 5, staff scheduling and reservations for cleanup. Keep manual cleanup and plate conservation intact. Physical phone testing remains outstanding. Use the README checklist.
+
+- World, fixtures and collision in src/world. Character joints in rig.ts, stool anchors in seats.ts and distance-based routes in route.ts. src/engine/dishes.ts shares food geometry between player, display and diners.
+- src/main.ts owns input dispatch, lifecycle and the simulation loop. src/core contains the economic model, recipes, movement, bindings and ten guided missions. src/ui/mobile.ts, gestures.ts and mobile.css handle touch. Graphics presets in src/engine/quality.ts. F9 and F10 are development only.
+- IndexedDB schema 4 saves remain compatible with earlier versions. src/save/store.ts keeps a prior valid snapshot in the same transaction. Main menu settings handle transfers. Browser and installed storage may differ.
+- npm run build type checks, builds, generates a versioned integrity-checked offline pack and audits production bundles. Scope is relative to the running game. Use .\warteg.cmd on this workspace. No development worker.
+- All 32 unit tests passed. Production Chrome at /Warteg-Tycoon/ completed the ten missions with keyboard and with emulated touch, ending with Rp4,983,000 and 1,400 g rice on day two. Checked 360×800, 390×844, 412×915, 844×390, 915×412, 1024×768 and desktop. Touch checks covered concurrent look and movement, interruption and cancellation. Browser tests also covered key swaps, trainer isolation, save transfer, offline browser restart, an update after saving and reconnect repair.
+- Release repository is kaiii42/Warteg-Tycoon, branch main. Pages uses the workflow source. Verify the Pages job for the release commit before reporting public availability. Known limitations in KNOWN_ISSUES.md.
