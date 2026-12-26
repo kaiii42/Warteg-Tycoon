@@ -7,7 +7,7 @@ Return to **Warteg Jae**, the four-seat neighborhood restaurant your grandfather
 
 [Play WARTEG TYCOON](https://kaiii42.github.io/Warteg-Tycoon/) · [Release checks](https://github.com/kaiii42/Warteg-Tycoon/actions/workflows/pages.yml) · [Known limitations](KNOWN_ISSUES.md)
 
-Version 0.4.0 adds seven walk-in suppliers, five career chapters, physical renovations and orders of one to seven portions. The game uses TypeScript and Three.js with Indonesian and English text.
+Version 0.5.0 starts in a weathered 48 m² kitchen. Explore Kampung Melati, watch the weather and plan your service around market hours and the lunch and dinner rushes. The game uses TypeScript and Three.js with Indonesian and English text.
 
 ![Warteg Jae title screen](screenshots/title.jpg)
 
@@ -56,11 +56,11 @@ Follow the yellow arrow to the next location. Check the highlighted station befo
 ![Chapter one](screenshots/intro.jpg)
 
 ## First sale
-1. Leave through the door beside the till. Cross Jl. Melati, enter Pasar Melati and walk to Bu Sari’s counter. Buy packs with + and **Bayar**. The market opens 06.00–19.00. Use the map to pin any shop.
+1. Leave through the door beside the till. Cross Jl. Melati, enter Pasar Melati and walk to Bu Sari’s counter. Buy packs with + and **Bayar**. The market opens 05.00–17.00. Use the map to pin any shop.
 2. Take a **Nasi Putih** batch from **STOK**. Wash the rice at **CUCI** and steam at **NASI**. Tap in the green zone for prep and aim for 100% when heating.
 3. Transfer to **Etalase** at the front. Take **Ayam Goreng** from storage, cut at **POTONG**, then fry, turn and finish at **GORENG**. Fill the display again.
-4. Match each requested quantity at **Etalase**. Use − to return extras. Carry the order to **Kasir**, serve and collect payment. The restaurant accepts orders from 06.00–21.00 when open.
-5. After the customer eats, collect the dirty plate at their table and wash it at **CUCI**. Review purchases, sales and profit with P. Use Escape to save.
+4. Match each requested quantity at **Etalase**. Use − to return extras. Carry the order to **Kasir**, serve and collect payment. The restaurant accepts orders from 08.00–21.00 when open.
+5. After the customer eats, collect the dirty plate at their table and wash it at **CUCI**. Review expenses, sales and profit with P. Escape opens the save menu. Last orders start at 20.00. Finish outstanding service after the 21.00 cutoff. Stay up after closing at 22.00 or use the report to sleep until 06.00.
 
 ![Frying at the stove](screenshots/fry.jpg)
 
@@ -70,12 +70,28 @@ Follow the yellow arrow to the next location. Check the highlighted station befo
 
 ## Grow the restaurant
 
+| Previous starter | Inherited kitchen |
+| --- | --- |
+| ![0.4.0 storefront](screenshots/stall-040.jpg) | ![0.5.0 starter](screenshots/stall-050.jpg) |
+
+![Diners in the expanded Warteg Jae](screenshots/expanded.jpg)
+
 - Open the journal to reread Kakek’s letter, see the inherited property keepsake and track career goals. Skipping the guide leaves these goals active.
-- Buy a wok from Pak Hendra for **Nasi Goreng Eilla** or an oven set for **Cookies Annya**. Check the recipe book for quantities and suppliers. Both recipes use LPG from Pak Agus.
-- Close in the dashboard, finish serving, clear the tables and wash all dishes. Walk to Pak Joko at Toko Bangunan to compare floor plans and confirm a renovation. A tier includes the listed fittings.
-- Hire a dishwasher, server, cashier and manager as space permits. At tier five you can open a second outlet and ship four fresh portions once per day while the till is clear.
+- Visit Pak Hendra after renovating. Buy a tier 2 wok for **Nasi Goreng Eilla**, a tier 3 oven and mixing kit for **Cookies Annya**, or a tier 4 professional stove for **Rendang Sapi**. Check the recipe book for quantities and suppliers. Both recipes use LPG from Pak Agus.
+- Close in the dashboard, finish serving, clear the tables and wash all dishes. Walk to Pak Joko at Toko Bangunan to compare floor plans and confirm a renovation. Each renovation expands the floor and adds fittings. The five layouts seat 4, 8, 16, 28 and 36 diners.
+- Hire a dishwasher, server, cashier and manager as space permits. Daily wages cost Rp7,500 per employee. Unpaid wages carry forward. At tier five you can open a second outlet and ship four fresh portions once per day while the till is clear.
 
 ![Inside Pasar Melati](screenshots/market.jpg)
+
+## The neighborhood
+
+One game day takes 30 minutes of active play. Cross the western intersection to find the residential street. Use the map for live opening hours. Rain shifts demand toward warm food. Check stock age in the bag. The refrigerator and freezer extend shelf life. Lightning and dynamic resolution can be disabled in Settings.
+
+Existing saves upgrade automatically. Older restaurants keep their equipment and receive enough room to use it. An older stall using the original large kitchen moves to at least tier 2.
+
+| Kampung Melati | Storm after dark |
+| --- | --- |
+| ![Residential street](screenshots/kampung.jpg) | ![Suppliers at night](screenshots/storm.jpg) |
 
 ## Smartphone checklist
 
@@ -93,7 +109,9 @@ Use Node.js 22.16 or newer with npm and local Chrome for browser checks. Run `np
 - `npm run build` produces static files in dist with relative URLs. Set VITE_BASE to override. Use `npm run preview` to test locally over HTTP.
 - Run `node scripts/production.mjs guided mobile` after building for the touch-only first day. Omit `mobile` for keyboard and use `sizes` to check responsive controls. `node scripts/production.mjs pwa` uses an isolated browser profile and a temporary server to check installation eligibility, updates, offline restart, recovery and missing assets.
 - On a running development server, `npm run test:browser -- keys` tests rebinding, `trainer` checks developer isolation, and `loop` exercises free play.
-- F9 shows frame times, renderer counts and active interiors. F10 opens an isolated copy with searchable economy, profile, meal, supplier, renovation and world commands. Use **Return to original game** to resume. Development code is excluded from production.
+- **Desktop development only.** Run `npm run dev` (on this Windows workspace, `.\warteg.cmd run dev`). Open Vite’s local URL, then select **Trainer · F10** on the title or pause menu. F10 toggles the panel. F9 shows diagnostics. Filter the trainer by Clock, Weather, NPC or Renovation. The performance panel shows measured timings, draw calls and level of detail.
+- Starting from the title creates a fresh test session. Starting from a game copies that game. **Play test** keeps you in the isolated session. Switching to touch mode ends the session and returns you to the original game or main menu. The trainer is unavailable on mobile, GitHub Pages, installed PWAs and production previews.
+- Run `npm run test:browser -- trainer` for desktop access and mode switching. Run `npm run test:browser -- trainer mobile` to verify mobile never loads the trainer.
 - Run `node scripts/profile.mjs` against the development server for short desktop and touch-emulated rendering samples in test-results. See PROJECT_STATE.md for measurement limits.
 - Pushes to `main` and manual runs on `main` deploy through GitHub Actions after package installation, tests, type checking, production audit and browser checks. The workflow sets Vite’s base from the repository name. Pull requests only run checks.
 - See PROJECT_STATE.md for current scope, known limits and the next task.

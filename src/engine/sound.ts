@@ -19,7 +19,7 @@ export function tone(frequency = 543) {
   osc.start()
   osc.stop(audio.currentTime + 0.145)
 }
-function burst(hz: number, seconds: number) {
+function burst(hz: number, seconds: number, gain = 0.141) {
   if (!audio || !preferences.sound) return
   if (!noise) {
     noise = audio.createBuffer(1, audio.sampleRate, audio.sampleRate)
@@ -34,11 +34,24 @@ function burst(hz: number, seconds: number) {
   filter.type = 'bandpass'
   filter.frequency.value = hz
   const now = audio.currentTime
-  g.gain.setValueAtTime(0.141, now)
+  g.gain.setValueAtTime(gain, now)
   g.gain.exponentialRampToValueAtTime(0.0001, now + seconds)
   src.connect(filter).connect(g).connect(audio.destination)
   src.start()
   src.stop(now + seconds)
+}
+let nextRain = 0
+export function ambience(rain: number, thunder: boolean) {
+  if (!audio || audio.state !== 'running' || !preferences.sound) return
+  if (rain > 0.01 && audio.currentTime >= nextRain) {
+    burst(2700, 1.7, rain * 0.043)
+    burst(780, 1.95, rain * 0.046)
+    nextRain = audio.currentTime + 0.24
+  }
+  if (thunder) {
+    burst(94, 4.5, 0.77)
+    burst(152, 2.2, 0.53)
+  }
 }
 export function kitchenSound(batch: Batch) {
   const op = current(batch)

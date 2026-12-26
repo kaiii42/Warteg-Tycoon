@@ -1,5 +1,7 @@
 import { initial, modes, type State } from '../core/game'
-import { clear, stations } from '../world/layout'
+import { climate, forecast, validWeather } from '../core/weather'
+import { plans, requiredTier } from '../core/district'
+import { clear, spawn, stations } from '../world/layout'
 import { kitchen, validKitchen } from '../core/kitchen'
 import { business, validBusiness } from '../core/business'
 import { guide, validGuide } from '../core/guide'
@@ -11,7 +13,7 @@ export function decode(data: unknown): State {
   const v2 = raw.version === 1 ? { ...raw, version: 2, kitchen: kitchen() } : raw
   const v3 = v2.version === 2 ? { ...v2, version: 3, business: business() } : v2
   const v4 = v3.version === 3 ? { ...v3, version: 4, guide: guide() } : v3
-  const s = v4.version === 4 ? structuredClone(v4) : v4
+  const s = v4.version <= 5 ? structuredClone(v4) : v4
   if (s.version === 4) {
     s.version = 5
     s.estate ??= estate()
@@ -40,9 +42,42 @@ export function decode(data: unknown): State {
       s.player = { ...s.player, z: 3.62 }
     }
   }
+  if (s.version === 5) {
+    const k = s.kitchen,
+      b = s.business
+    const before = s.estate.tier
+    if (!plans[before - 1] || b.dirty.length !== 4 * before) throw Error('legacy layout')
+    // Keep purchased equipment, old seat indices and every plate already in circulation.
+    const tier = Math.max(before, k.tier === undefined ? 2 : 1, ...k.gear.map(requiredTier))
+    const added = plans[tier - 1].capacity - b.dirty.length
+    b.dirty.push(...Array<boolean>(added).fill(false))
+    k.plates += added
+    s.estate.tier = k.tier = tier
+    for (const plan of plans.slice(0, tier))
+      for (const key of plan.kit) if (!k.gear.includes(key)) k.gear.push(key)
+    k.age = {}
+    b.arrears = b.waste = 0
+    b.openingRating = b.rating
+    s.weather = climate(forecast(s.day))
+    s.timeScale = 0.8
+    s.version = 6
+    if (
+      s.player &&
+      Math.abs(s.player.x) < 18.6 &&
+      s.player.z >= -8 &&
+      s.player.z <= 18.55 &&
+      !clear(s.player.x, s.player.z, 0.29, 0, tier)
+    )
+      Object.assign(s.player, spawn)
+  }
   const p = s.player
   if (
-    s.version !== 5 ||
+    s.version !== 6 ||
+    !validWeather(s.weather, s.slot === 'dev') ||
+    !(s.slot === 'dev'
+      ? Number.isFinite(s.timeScale) && s.timeScale >= 0 && s.timeScale <= 80
+      : s.timeScale === 0.8) ||
+    s.kitchen?.tier !== s.estate?.tier ||
     !validEstate(s) ||
     !validGuide(s.guide) ||
     !validKitchen(s.kitchen) ||

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.0
+
+**WARTEG TYCOON | Made by Developer Jae**
+
+- Start with two tables in a weathered 48 m² warteg. Preview renovations and buy compatible equipment for the expanded kitchen.
+- Walk to seven open storefronts and explore the residential streets. Neighbors keep their appearance across schedules and distance changes.
+- Follow daylight, rolling forecasts, showers, storms and fog. Prepare for rush periods, finish last orders and review daily figures before sleep.
+- Preserve existing restaurants, held food and outstanding service in save format 6.
+- Use the development trainer from the desktop title screen, pause menu or F10. Production and mobile play exclude the trainer.
+
 ## 0.4.0
 
 **WARTEG TYCOON | Made by Developer Jae**

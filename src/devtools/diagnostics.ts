@@ -1,3 +1,4 @@
+import { gpuTimer } from './gpu'
 import type { View } from '../engine/view'
 import type { State } from '../core/game'
 import { solids } from '../world/layout'
@@ -22,16 +23,29 @@ export function diagnostics(view: View) {
       .catch(() => (storage = 'Storage unavailable'))
   }
   document.body.append(panel)
+  const timer = gpuTimer(view.renderer.getContext() as WebGL2RenderingContext)
+  const samples: number[] = []
+  const lights = new Set<number>()
   let graph = ''
   let frames = 0,
     elapsed = 0
+  const stats = { simulation: 0, hud: 0 }
   return {
+    stats,
+    begin: () => {
+      if (!panel.hidden || document.getElementById('metrics')) timer.begin()
+    },
     toggle: () => {
       panel.hidden = !panel.hidden
     },
     update: (s: State | undefined, dt: number) => {
+      timer.end()
       const metrics = document.getElementById('metrics')
       if (panel.hidden && !metrics) return
+      if (dt > 0) {
+        samples.push(dt)
+        if (samples.length > 240) samples.shift()
+      }
       graph = (graph + '▁▂▃▄▅▆▇█'[Math.min(7, Math.floor(dt * 125))]).slice(-30)
       frames++
       elapsed += dt
@@ -39,7 +53,25 @@ export function diagnostics(view: View) {
       const r = view.renderer,
         c = view.camera.position
       const memory = (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory
+      lights.clear()
+      view.scene.traverseVisible((o) => {
+        if ('isLight' in o) lights.add(o.id)
+      })
+      const m = view.metrics
+      const ranks = samples.slice().sort((a, b) => b - a)
       panel.textContent = [
+        'Average ' +
+          (samples.length / samples.reduce((a, b) => a + b, 0)).toFixed(1) +
+          ' fps • 1% low ' +
+          (1 / ranks[Math.ceil(ranks.length * 0.01) - 1]).toFixed(1),
+        'CPU draw ' +
+          m.submitMs.toFixed(2) +
+          ' ms • GPU ' +
+          (timer.ms === undefined ? 'unavailable' : timer.ms.toFixed(2) + ' ms'),
+        'Simulation ' + stats.simulation.toFixed(2) + ' ms • HUD ' + stats.hud.toFixed(2) + ' ms',
+        'Pose ' + m.animationMs.toFixed(2) + ' ms • Weather ' + m.weatherMs.toFixed(2) + ' ms',
+        lights.size + ' lights • rain ' + view.rainCount + ' • ' + m.simulated + ' simulated',
+        'LOD near/mid/far ' + view.crowd.counts.join('/') + ' • near ' + view.config.distance + ' m',
         'WARTEG / DIAGNOSTICS',
         'DPR ' +
           devicePixelRatio +
@@ -51,9 +83,9 @@ export function diagnostics(view: View) {
         graph + ' 8ms/div',
         view.commerce.visible + ' shop chunks · interiors ' + (view.commerce.active.join() || '—'),
         'Animated rigs ' +
-          (view.pedestrians + view.customersVisible + Number(view.player.body.visible)) +
+          (view.crowd.counts.reduce((a, b) => a + b, 0) + Number(view.player.body.visible)) +
           ' • ' +
-          (preferences.graphics === 'auto' ? 'Auto ' : 'Fixed ') +
+          (preferences.dynamic ? 'Auto ' : 'Fixed ') +
           Math.round(view.scale * 100) +
           '%',
         memory

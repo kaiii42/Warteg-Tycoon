@@ -18,6 +18,7 @@ import {
 import { decode } from '../src/save/store'
 it.each(dishes)('prepares, stores and plates %s exactly once', (dish) => {
   const k = kitchen()
+  k.tier = 4
   k.gear.push('wok', 'oven')
   if (dish === 'rendang') k.gear.push('stove')
   for (const id of Object.keys(k.stock) as (keyof typeof k.stock)[]) k.stock[id] = 5000

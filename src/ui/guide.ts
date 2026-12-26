@@ -5,8 +5,8 @@ import { actions, key, type Action } from '../core/bindings'
 import { customer, matches, totals } from '../core/business'
 import { current, portions, steps } from '../core/kitchen'
 import { marketOpen, trading } from '../core/day'
-import { fixtures, tableAt, doorOf, threshold, type Station } from '../world/layout'
-import { district, hours, isShop, isOpen, shops } from '../core/district'
+import { floor, tableAt, doorOf, threshold, type Station } from '../world/layout'
+import { plans, district, hours, isShop, isOpen, shops } from '../core/district'
 import { act, line } from './kitchen'
 import { objective } from './shop'
 import { name } from './text'
@@ -224,8 +224,8 @@ export function hint(s: State, touch: boolean) {
     return instruction('clear')
   if (['market', 'buy'].includes(task) && !marketOpen(s))
     return t(
-      'Pasar buka 06.00–19.00. Akhiri hari di laporan.',
-      'Market hours are 06:00–19:00. End the day in the dashboard.',
+      'Pasar buka 05.00–17.00. Akhiri hari di laporan.',
+      'Market hours are 05:00–17:00. End the day in the dashboard.',
     )
   if (['plate', 'serve', 'pay', 'order'].includes(task)) {
     if (!b.open || !trading(s)) return objective(s)
@@ -255,7 +255,15 @@ export function waypoint(s: State) {
       label: t('Keluar', 'Exit'),
       angle: Math.atan2(district[inside].x - p.x, p.z - 13.57) + p.yaw,
     }
-  const outdoor = p.z > 0
+  const edge = 5 + 3 * plans[s.estate.tier - 1].bays
+  const outdoor = p.z > 0 || p.z < -8 || p.x < (s.estate.tier === 1 ? -1 : -5) || p.x > edge
+  if (outdoor && p.z <= 0) {
+    const lane = p.x > 29 ? 31.7 : -12.5
+    const behind = p.z < -8
+    const x = behind && p.z < -15 ? p.x : lane,
+      z = behind && Math.abs(p.x - lane) > 1 ? -13 : 4
+    return { label: 'Jl. Melati', angle: Math.atan2(x - p.x, p.z - z) + p.yaw }
+  }
   const leave = (!pin && task === 'outside') || isShop(dest)
   let x = 2.57,
     z = leave ? 1.9 : -1.4,
@@ -269,7 +277,7 @@ export function waypoint(s: State) {
     } else if (!outdoor && p.z < -4.2 && p.x < 0) z = -5.36
     else if (!outdoor && p.x < 1.9) z = -1.94
   } else if (dest) {
-    ;[x, z] = fixtures[dest]
+    ;[x, z] = floor(s.estate.tier)[dest]
     label = name(dest)
     if (isShop(dest) && !inside) {
       if (p.z < 4) {

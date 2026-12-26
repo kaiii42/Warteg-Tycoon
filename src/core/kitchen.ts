@@ -1,5 +1,5 @@
 import { t } from './game'
-import type { Gear } from './district'
+import { requiredTier, type Gear } from './district'
 import type { Station } from '../world/layout'
 
 const ingredient = (
@@ -181,7 +181,7 @@ export function yieldSize(k: Kitchen, d: Dish) {
     )
   )
 }
-export const trayLimit = (k: Kitchen) => (k.gear.includes('cabinet') ? 36 : 24)
+export const trayLimit = (k: Kitchen) => (k.gear.includes('cabinet') ? 36 : k.tier === 1 ? 12 : 24)
 export const dishes = Object.keys(recipes) as Dish[]
 type Serving = { count: number; quality: number }
 type Food = Partial<Record<Dish, Serving>>
@@ -201,6 +201,8 @@ export function kitchen() {
   for (const i of ingredients) stock[i] = items[i].stock
   return {
     gear: [] as Gear[],
+    tier: 1,
+    age: {} as Partial<Record<Item, number>>,
     stock,
     batch: null as Batch | null,
     trays: {} as Food,
@@ -210,11 +212,12 @@ export function kitchen() {
 }
 export type Kitchen = ReturnType<typeof kitchen>
 export const current = (b: Batch) => recipes[b.dish].actions[b.index]
+export function unlocked(k: Kitchen, id: Dish) {
+  const gear = requirement[id]
+  return !gear || (k.tier >= requiredTier(gear) && k.gear.includes(gear))
+}
 export function available(k: Kitchen, id: Dish) {
-  return (
-    (!requirement[id] || k.gear.includes(requirement[id]!)) &&
-    ingredients.every((i) => k.stock[i] >= (recipes[id].needs[i] ?? 0))
-  )
+  return unlocked(k, id) && ingredients.every((i) => k.stock[i] >= (recipes[id].needs[i] ?? 0))
 }
 export function startBatch(k: Kitchen, id: Dish) {
   if (
@@ -344,12 +347,14 @@ export function validKitchen(k: Kitchen) {
     ingredients.every((i) => int(k.stock[i])) &&
     food(k.trays) &&
     food(k.plate) &&
-    int(k.plates, 20) &&
+    int(k.plates, 36) &&
+    !!k.age &&
+    Object.entries(k.age).every(([i, v]) => ingredients.includes(i as Item) && int(v, 9999)) &&
     portions(k.plate) <= 8 &&
     (b === null ||
       (!portions(k.plate) &&
         dishes.includes(b.dish) &&
-        (!requirement[b.dish] || k.gear.includes(requirement[b.dish]!)) &&
+        unlocked(k, b.dish) &&
         int(b.index, recipes[b.dish].actions.length) &&
         int(b.score, 100) &&
         b.score >= 12 &&

@@ -2,6 +2,7 @@ import { spawn, walk } from '../world/layout'
 import { kitchen } from './kitchen'
 import { business } from './business'
 import { guide } from './guide'
+import { climate } from './weather'
 import { estate } from './district'
 
 export const modes = ['first', 'close', 'wide', 'orbit', 'top'] as const
@@ -10,6 +11,8 @@ export const preferences = {
   lang: 'id' as 'id' | 'en',
   graphics: 'auto',
   sound: true,
+  lightning: true,
+  dynamic: true,
   sensitivity: 1,
   fov: 68,
   touch: 'auto',
@@ -35,7 +38,9 @@ export const t = (id: string, en: string) => (preferences.lang === 'en' ? en : i
 export const rp = (n: number) => 'Rp' + n.toLocaleString('id-ID')
 export function initial(slot: 'career' | 'sandbox' | 'dev' = 'career') {
   return {
-    version: 5,
+    version: 6,
+    weather: climate(),
+    timeScale: 0.8,
     estate: estate(),
     guide: guide(),
     slot,

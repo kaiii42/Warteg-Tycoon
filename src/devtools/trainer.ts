@@ -1,5 +1,16 @@
 import './trainer.css'
-import { rp, type State } from '../core/game'
+import type { View } from '../engine/view'
+import { actor, type Actor, renderDistance } from '../engine/crowd'
+import { animate } from '../world/rig'
+import { appearance, jobs, guestLooks, type Look } from '../core/appearance'
+import { simulationDistance } from '../core/neighbors'
+import { skies, climate } from '../core/weather'
+import { newDay } from '../core/day'
+import { trayLimit } from '../core/kitchen'
+import { blueprint } from '../ui/shop'
+import { approachTime } from '../world/route'
+import { seats } from '../world/seats'
+import { initial, rp, type State } from '../core/game'
 import { transact, pose, customer, rebuild, renovate } from '../core/business'
 import { weights, profiles, types, meal, type Profile } from '../core/orders'
 import { gear, plans, district, shops, supplies } from '../core/district'
@@ -57,13 +68,55 @@ function inspector(s: State) {
   const bounds = solids.filter((v) => v.tier <= s.estate.tier && (!v.only || v.only === s.estate.tier))
   const routes = s.business.dirty.map((_, table) => {
     const points = Array.from({ length: 36 }, (_, j) => {
-      const a = pose({ table, stage: 'seating', elapsed: j / 9, id: 0, order: [], rating: 0, total: 0 })
+      const a = pose({
+        table,
+        stage: 'seating',
+        elapsed: (j * approachTime(table)) / 35,
+        id: 0,
+        order: [],
+        rating: 0,
+        total: 0,
+      })
       return a.x + ',' + a.z
     })
     return '<polyline points="' + points.join(' ') + '" fill="none" stroke="cyan" stroke-width=".055"/>'
   })
   return (
-    '<details><summary>Bounds · navigation · 4 m cells · schedules</summary><svg viewBox="-19 -9 38 30"><defs><pattern width="4" height="4" patternUnits="userSpaceOnUse" id="grid"><path d="M0 4V0H4" stroke="#a892ff" stroke-width=".06" fill="none"/></pattern></defs><rect x="-19" y="-9" width="38" height="30" fill="url(#grid)"/>' +
+    '<details><summary>Time · weather · site · NPCs</summary>' +
+    '<p>Day ' +
+    s.day +
+    ' / ' +
+    Math.floor(s.minutes / 60) +
+    '.' +
+    String(Math.floor(s.minutes % 60)).padStart(2, '0') +
+    ' · ' +
+    s.weather.kind +
+    ' · ' +
+    Math.round(s.weather.progress * 100) +
+    '%</p>' +
+    plans[s.estate.tier - 1].area +
+    ' m² · ' +
+    s.business.dirty.length +
+    ' seats · ' +
+    (272 - plans[s.estate.tier - 1].area) +
+    ' m² reserved' +
+    blueprint(s.estate.tier) +
+    '<p>Render ' +
+    renderDistance +
+    ' m · schedule detail ' +
+    simulationDistance +
+    ' m · deterministic seeds</p>' +
+    [...neighbors.map((n) => n.look), ...guestLooks, ...cast]
+      .map((v) => v.id + ' · ' + v.job + ' · ' + v.seed)
+      .join('<br>') +
+    '<p>' +
+    s.business.queue
+      .map(
+        (c) => '#' + c.id + ' · ' + c.stage + ' · seat ' + (c.table + 1) + ' · ' + c.order.join(' + '),
+      )
+      .join('<br>') +
+    '</p></details>' +
+    '<details><summary>Bounds · navigation · 4 m cells · schedules</summary><svg viewBox="-25 -27 60 50"><defs><pattern width="4" height="4" patternUnits="userSpaceOnUse" id="grid"><path d="M0 4V0H4" stroke="#a892ff" stroke-width=".06" fill="none"/></pattern></defs><rect x="-19" y="-9" width="38" height="30" fill="url(#grid)"/>' +
     bounds
       .map(
         (v) =>
@@ -148,6 +201,7 @@ export const trainerCommands: Command[] = [
     start: 5,
     available: (s) => !s.kitchen.batch && !portions(s.kitchen.plate) && !s.business.queue.length,
     run: (s, n) => {
+      if (n > trayLimit(s.kitchen)) return false
       for (const id of dishes)
         if (n) s.kitchen.trays[id] = { count: n, quality: 97 }
         else delete s.kitchen.trays[id]
@@ -246,7 +300,7 @@ export const trainerCommands: Command[] = [
     start: 18,
     available: () => true,
     run: (s, n) => {
-      s.minutes = n * 60
+      s.minutes = n * 60 + (s.minutes % 60)
       return true
     },
   },
@@ -319,6 +373,7 @@ trainerCommands.push(
     'Unlock equipment & recipes',
     1,
     (s) => {
+      if (s.estate.tier < 4) rebuild(s, 4)
       s.kitchen.gear = [...gear]
       return true
     },
@@ -332,7 +387,7 @@ trainerCommands.push(
     'Renovation',
     'capacity',
     'Cap customers within tier',
-    20,
+    36,
     (s, n) => {
       if (n > s.business.dirty.length) return false
       s.estate.limit = n
@@ -381,26 +436,218 @@ trainerCommands.push(
     return true
   }),
 )
-export function trainer() {
-  function simulate(mode: string) {
-    if (typeof document === 'undefined') return
-    const data = document.body.dataset
-    delete data.layout
-    delete data.input
-    if (mode === 'desktop' || mode === 'mobile') data.layout = mode
-    if (mode !== 'auto') data.input = mode === 'desktop' ? 'keys' : 'touch'
-    window.dispatchEvent(new Event('resize'))
+let cast: Look[] = [],
+  motion = 'walk',
+  speed = 1,
+  revision = 0
+const mutator = (
+  category: string,
+  id: string,
+  label: string,
+  max: number,
+  set: (s: State, n: number) => void,
+  min = 1,
+) => {
+  trainerCommands.push({
+    ...command(category, id, label, max, (s, n) => {
+      set(s, n)
+      return true
+    }),
+    min,
+  })
+}
+mutator(
+  'Clock',
+  'minute',
+  'Set minute',
+  59,
+  (s, n) => (s.minutes = Math.floor(s.minutes / 60) * 60 + n),
+  0,
+)
+trainerCommands.push(
+  command('Clock', 'day', 'Set day (after recorded transactions)', 99999, (s, n) => {
+    if (n < s.estate.dispatchDay || s.business.ledger.some((row) => row.day > n)) return false
+    s.day = n
+    return true
+  }),
+)
+for (const [i, label] of [
+  'Sunrise',
+  'Midday',
+  'Sunset',
+  'Night',
+  'Last order',
+  'Force opening',
+  'Force closing',
+].entries()) {
+  mutator('Clock', 'time' + i, label, 1, (s) => {
+    s.minutes = [360, 720, 1080, 1350, 1200, 480, 1320][i]
+    if (i >= 4) s.business.open = i !== 6
+  })
+}
+mutator('Clock', 'freeze', 'Freeze time', 1, (s) => (s.timeScale = 0))
+mutator('Clock', 'resume', 'Resume time', 1, (s) => (s.timeScale = 0.8))
+mutator('Clock', 'speed', 'Time multiplier', 100, (s, n) => (s.timeScale = 0.8 * n))
+trainerCommands.push(command('Clock', 'tomorrow', 'Next morning after service', 1, (s) => newDay(s)))
+for (const [i, sky] of skies.entries())
+  mutator(
+    'Weather',
+    'sky-' + sky,
+    'Force ' + ['sunny', 'cloudy', 'overcast', 'light rain', 'heavy rain', 'thunderstorm', 'fog'][i],
+    1,
+    (s) => (s.weather = climate(sky)),
+  )
+mutator('Weather', 'hold', 'Freeze weather', 1, (s) => (s.weather.rate = 0))
+mutator('Weather', 'dynamic', 'Resume dynamic weather', 1, (s) => {
+  s.weather.rate = 1
+  s.weather.rain = s.weather.wind = -1
+})
+for (const key of ['rain', 'wind'] as const)
+  mutator('Weather', key, 'Set ' + key + ' %', 100, (s, n) => (s.weather[key] = n / 100), 0)
+mutator('Weather', 'rate', 'Transition speed ×', 10, (s, n) => (s.weather.rate = n))
+const named = [
+  ...neighbors.map((n) => n.look),
+  ...guestLooks,
+  ...shops.map((id) =>
+    appearance(
+      district[id].merchant,
+      id === 'fish'
+        ? 'fisher'
+        : id === 'builder'
+          ? 'builder'
+          : id === 'tools'
+            ? 'mechanic'
+            : id === 'gas'
+              ? 'delivery'
+              : 'vendor',
+    ),
+  ),
+]
+const ambient = (n: number, i: number) =>
+  appearance('Extra ' + revision + '-' + i, jobs[n % jobs.length])
+mutator(
+  'NPC',
+  'named',
+  'Spawn by number · ' + named.map((a) => a.id).join(', '),
+  named.length,
+  (_, n) => (cast = [named[n - 1]]),
+)
+mutator(
+  'NPC',
+  'job',
+  'Spawn occupation · ' + jobs.join(', '),
+  jobs.length,
+  (_, n) => (cast = [ambient(n - 1, 0)]),
+)
+mutator(
+  'NPC',
+  'crowd',
+  'Spawn unique pedestrians',
+  24,
+  (_, n) => (cast = Array.from({ length: n }, (_, i) => ambient(i, i))),
+)
+mutator('NPC', 'seed', 'Regenerate ambient appearances', 1, () => {
+  revision++
+  cast = cast.map((a, i) => (a.id.startsWith('Extra') ? ambient(jobs.indexOf(a.job), i) : a))
+})
+for (const name of [
+  'walk',
+  'run',
+  'seated',
+  'eat',
+  'drink',
+  'talk',
+  'carry',
+  'cook',
+  'serve',
+  'clean',
+]) {
+  mutator('NPC', name, 'Force ' + name + ' pose', 1, () => {
+    motion = name
+    if (!cast.length) cast = [named[0]]
+  })
+}
+mutator('NPC', 'tempo', 'Animation speed %', 300, (_, n) => (speed = n / 100), 0)
+mutator('NPC', 'dismiss', 'Clear test actors', 1, () => (cast = []))
+trainerCommands.push(
+  command(
+    'Renovation',
+    'install',
+    'Install by number · ' + gear.join(', '),
+    gear.length,
+    (s, n) => {
+      const key = gear[n - 1]
+      if (s.kitchen.gear.includes(key)) return false
+      s.kitchen.gear.push(key)
+      return true
+    },
+    idle,
+  ),
+)
+export function trainer(view?: View) {
+  let actors: Actor[] = [],
+    stamp: Look[] | undefined,
+    clock = 0
+  const clear = () => {
+    for (const a of actors) a.rig.body.removeFromParent()
+    actors = []
+  }
+  const draw = (v: View, dt: number) => {
+    if (stamp !== cast) {
+      clear()
+      actors = cast.map((a) => actor(v.scene, a))
+      stamp = cast
+    }
+    clock += dt * speed
+    actors.forEach((a, i) => {
+      const rig = a.rig,
+        t = clock + i * 0.21,
+        seat = seats[i]
+      const seated = ['seated', 'eat', 'drink'].includes(motion) && i < plans[v.currentTier - 1].capacity
+      const walk = motion === 'walk' || motion === 'run'
+      const dist = clock * (motion === 'run' ? 3.4 : 1.45)
+      if (seated) {
+        rig.body.position.set(seat.x, 0, seat.z)
+        rig.body.rotation.y = seat.yaw
+      } else {
+        rig.body.position.set(
+          2.5 + (i % 6) * 1.1 + (walk ? Math.sin(dist * 0.36) * 2.77 : 0),
+          0,
+          2.99 + Math.floor(i / 6) * 1.32,
+        )
+        rig.body.rotation.y = walk ? (Math.sign(Math.cos(dist * 0.36)) * Math.PI) / 2 : 0
+      }
+      animate(rig, t, {
+        sit: +seated,
+        dine: motion === 'eat' || motion === 'drink',
+        drink: motion === 'drink',
+        carry: motion === 'carry' || motion === 'serve',
+        waiting: motion === 'talk',
+        stride: walk ? (motion === 'run' ? 1.25 : 0.85) : 0,
+        travel: dist,
+      })
+      if (motion === 'cook' || motion === 'clean')
+        rig.limbs[0].upper.rotation.x = -0.8 + 0.31 * Math.sin(6 * t)
+      if (v.crowd.visible(a, v.camera.position, v.bounds, v.config.distance)) v.crowd.submit(a)
+    })
   }
   let original: State | undefined
   const history: string[] = []
   return {
-    enter(s: State) {
-      if (s.slot === 'dev') return s
+    enter(s?: State) {
+      if (s?.slot === 'dev') return s
+      if (view) view.extras = draw
       original = s
-      return { ...structuredClone(s), slot: 'dev' as const }
+      history.length = 0
+      return s ? { ...structuredClone(s), slot: 'dev' as const } : initial('dev')
     },
     end() {
-      simulate('auto')
+      clear()
+      cast = []
+      speed = 1
+      motion = 'walk'
+      revision = 0
+      if (view) view.extras = undefined
       const s = original
       original = undefined
       return s
@@ -412,18 +659,9 @@ export function trainer() {
           rp(s.balance) +
           ' · Guide ' +
           Math.min(10, chapter(s) + 1) +
-          '/10</p><details><summary>Mobile and Performance</summary><div class="shortcuts">' +
-          ['auto', 'desktop', 'mobile', 'touch']
-            .map(
-              (mode) =>
-                '<button data-do="dev-layout-' +
-                mode +
-                '">' +
-                (mode === 'touch' ? 'Simulate touch' : mode) +
-                '</button>',
-            )
-            .join('') +
-          '</div><pre id="metrics" style="font-size:12px;white-space:pre-wrap">Measuring…</pre></details><input type="search" id="find-command" placeholder="Filter commands" aria-label="Filter commands">' +
+          '/10</p><div class="shortcuts"><button data-do="back">Play test</button><button data-do="dev-exit">' +
+          (original ? 'Return to original game' : 'Return to main menu') +
+          '</button></div><details><summary>Performance</summary><pre id="metrics" style="font-size:12px;white-space:pre-wrap">Measuring…</pre></details><input type="search" id="find-command" placeholder="Filter commands" aria-label="Filter commands">' +
           inspector(s) +
           trainerCommands
             .map(
@@ -433,34 +671,15 @@ export function trainer() {
             .join('') +
           '<p>' +
           history.slice(-3).join(' · ') +
-          '</p><button data-do="dev-exit">Return to original game</button></div>',
+          '</p></div>',
       )
-      document.querySelector<HTMLElement>('#trainer')!.closest<HTMLElement>('.panel')!.style.cssText =
-        'background:#201d32;color:#e0d5ff;border-color:#8d79c0;width:min(560px,94vw);resize:both'
       const search = document.getElementById('find-command') as HTMLInputElement
       search.oninput = () =>
-        document
-          .querySelectorAll<HTMLElement>('#trainer label')
-          .forEach(
-            (l) =>
-              (l.style.display = l.textContent!.toLowerCase().includes(search.value.toLowerCase())
-                ? 'flex'
-                : 'none'),
-          )
-      search.style.cssText = 'color:#26203a;margin:12px 0'
-      document.querySelectorAll<HTMLElement>('#trainer label').forEach((l) => {
-        l.style.margin = '14px 0'
-        l.querySelector('input')!.style.cssText = 'color:#26203a;max-width:32%;margin-left:auto'
-      })
-      document
-        .querySelectorAll<HTMLElement>('#trainer button')
-        .forEach((b) => (b.style.cssText = 'background:#ac92ee;color:#211c30;box-shadow:none'))
+        document.querySelectorAll<HTMLElement>('#trainer label').forEach((label) => {
+          label.hidden = !label.textContent!.toLowerCase().includes(search.value.toLowerCase())
+        })
     },
     run(s: State, id: string) {
-      if (id.startsWith('dev-layout-')) {
-        simulate(id.slice(11))
-        return
-      }
       const n = Number((document.getElementById(id) as HTMLInputElement).value)
       const ok = execute(s, id.slice(4), n)
       history.push(ok ? id.slice(4) + ' ' + n : 'Rejected')

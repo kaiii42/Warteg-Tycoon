@@ -1,12 +1,33 @@
-body[data-layout='mobile'] .panel {
-  max-width: min(95vw, 410px);
-  font-size: 14px;
+.panel:has(#trainer) {
+  background: #201d32;
+  color: #e0d5ff;
+  border-color: #8d79c0;
+  width: min(560px, 94vw);
+  resize: both;
 }
-body[data-layout='mobile'] .tracker {
-  width: 245px;
-  font-size: 13px;
+#trainer label:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(65px, 20vw, 110px) max-content;
+  gap: 8px;
+  margin: 14px 0;
 }
-body[data-layout='desktop'] .tracker {
-  width: min(303px, 45vw);
-  font-size: 15px;
+#trainer label[hidden] {
+  display: none;
+}
+#trainer input {
+  width: 100%;
+  min-width: 0;
+  color: #26203a;
+}
+#find-command {
+  margin: 12px 0;
+}
+#trainer button {
+  background: #ac92ee;
+  color: #211c30;
+  box-shadow: none;
+}
+#trainer label button {
+  padding-inline: 12px;
+  white-space: nowrap;
 }

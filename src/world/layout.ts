@@ -1,21 +1,27 @@
-import { district, isOpen, isShop, shops, type Shop } from '../core/district'
+import { homes } from './plots'
+import { bayTier, plans, district, isOpen, isShop, shops, type Shop } from '../core/district'
 export type Point = { x: number; z: number }
-export type Table = `table${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10}`
+export type Table =
+  `table${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18}`
 type Door = `door-${Shop}`
 type Bounds = readonly [number, number, number, number, number]
-export const tables = Array.from({ length: 10 }, (_, i) => ('table' + (i + 1)) as Table)
-export const tableTier = (key: Table) => Math.ceil(+key.slice(5) / 2)
+export const tables = Array.from({ length: 18 }, (_, i) => ('table' + (i + 1)) as Table)
+export const tableTier = (key: Table) => bayTier(Math.ceil(+key.slice(5) / 2) - 1)
 export function tableAt(seat: number) {
   return tables[Math.floor(seat / 4) * 2 + (seat % 2)]
 }
 export const doorOf = (id: string) => (id.startsWith('door-') ? (id.slice(5) as Shop) : undefined)
 export const threshold = 14.45
-type Extension = `bench${2 | 3 | 4 | 5}`
+type Extension = `bench${2 | 3 | 4 | 5 | 6 | 7 | 8 | 9}`
 const extra = {} as Record<Shop | Door | Table | Extension, Bounds>
-for (const tier of [2, 3, 4, 5] as const)
+for (const tier of [2, 3, 4, 5, 6, 7, 8, 9] as const)
   extra[`bench${tier}`] = [6.5 + 3 * (tier - 2), -7.35, 3, 1.03, 1.22]
 export function stationTier(key: Station) {
-  return key.startsWith('bench') ? +key.slice(5) : key.startsWith('table') ? tableTier(key as Table) : 1
+  return key.startsWith('bench')
+    ? bayTier(+key.slice(5) - 1)
+    : key.startsWith('table')
+      ? tableTier(key as Table)
+      : 1
 }
 export const worktop = (key: Station) => (key.startsWith('bench') ? 'prep' : key)
 for (const id of shops) {
@@ -26,7 +32,7 @@ for (const id of shops) {
 for (const [i, key] of tables.entries())
   extra[key] = [3.96 + Math.floor(i / 2) * 3, i % 2 ? -4.87 : -2.22, 1.36, 1.96, 1]
 export type Solid = Point & { w: number; d: number; h: number }
-export const fixtures = {
+const expanded = {
   sink: [-3.88, -7.36, 1.86, 1.05, 1.13],
   prep: [-1.92, -7.36, 1.96, 1.05, 1.06],
   rice: [0.05, -7.36, 1.97, 1.05, 1.42],
@@ -37,7 +43,18 @@ export const fixtures = {
   till: [1.25, -0.52, 0.88, 1.04, 1.1],
   ...extra,
 } as const
-export type Station = keyof typeof fixtures
+export type Station = keyof typeof expanded
+export const fixtures: Record<Station, Bounds> = {
+  ...expanded,
+  sink: [-0.46, -7.36, 0.83, 1.05, 1.14],
+  rice: [0.44, -7.36, 0.96, 1.05, 1.48],
+  prep: [1.46, -7.36, 1.08, 1.05, 1.06],
+  stove: [2.65, -7.36, 1.3, 1.05, 1.33],
+  pantry: [4.06, -7.36, 1.52, 1.05, 2.05],
+  mortar: [-0.548, -3.66, 0.66, 1.03, 1.18],
+  display: [-0.05, -0.53, 1.73, 1.05, 1.83],
+}
+export const floor = (tier: number): Record<Station, Bounds> => (tier === 1 ? fixtures : expanded)
 export const stations = Object.keys(fixtures) as Station[]
 type Block = Solid & { tier: number; only?: number }
 export const solids: Block[] = []
@@ -66,17 +83,32 @@ function solid(x: number, z: number, w: number, d: number, h = 4, tier = 1, only
   solids.push(b)
   register(index, b, x, z, w, d, 1)
 }
-solid(0, -8, 10, 0.22)
-// One continuous kickboard prevents getting caught in gaps between adjoining worktops.
-solid(0, -7.36, 9.8, 1.05, 1.05)
-solid(-5, -4, 0.22, 8)
-for (let i = 0; i < 5; i++) {
-  const x = 5 + i * 3
-  solid(x, -4, 0.22, 8, 4, 1, i + 1)
-  if (i) {
-    solid(x - 1.5, -8, 3, 0.22, 4, i + 1)
-    solid(x - 0.78, 0, 1.56, 0.2, 4, i + 1)
-  }
+for (const a of homes)
+  for (const b of [a.bounds, ...a.fence, ...(a.motorbike ? [a.motorbike] : [])])
+    solid(b.x, b.z, b.w, b.d, b === a.bounds ? 6 : 1)
+for (const [i, plan] of plans.entries()) {
+  const tier = i + 1,
+    left = i ? -5 : -1,
+    right = 5 + plan.bays * 3
+  const wall = (x: number, z: number, w: number, d: number, h = 4) => solid(x, z, w, d, h, 1, tier)
+  wall((left + right) / 2, -8, right - left, 0.22)
+  wall(left, -4, 0.22, 8)
+  wall(right, -4, 0.22, 8)
+  wall((left + 1.69) / 2, 0, 1.69 - left, 0.16)
+  wall(4.27, 0, 1.5, 0.2)
+  for (let bay = 1; bay <= plan.bays; bay++) wall(5 + 3 * bay - 0.78, 0, 1.56, 0.2)
+  if (right < 29) wall((right + 29) / 2, -4, 29 - right, 8)
+  if (!i) wall(-3, -4, 4, 8)
+  if (i)
+    for (const [x, z, w, d, h] of [
+      [-4.57, 0.6, 0.78, 0.91, 1.4],
+      [4.42, 0.7, 1.16, 1, 1.8],
+      [-3.38, 1.86, 2.53, 0.93, 1.3],
+      [-1.25, 0.6, 1.31, 0.57, 0.6],
+      [-4.95, 2.03, 0.23, 0.23, 4],
+      [4.95, 2.03, 0.23, 0.23, 4],
+    ])
+      wall(x, z, w, d, h)
 }
 for (const id of shops) {
   const { x } = district[id]
@@ -92,35 +124,32 @@ for (const x of [-13.5, 11.5]) {
   solid(x + 1.61, 10, 0.66, 0.66, 0.88)
 }
 for (const a of [-1, 1]) {
-  solid(a * 6.246, 2.422, 0.33, 0.33)
+  solid(a * 7.43, 0.69, 0.33, 0.33)
   solid(-1 + a * 7.5, 9.781, 0.6, 0.6)
   solid(a * 15.86, 10, 1.95, 0.8, 1.35)
   solid(-3.5 + a * 5, 13.357, 0.4, 0.4)
 }
-solid(5.68, 1.873, 0.09, 0.09)
-for (let i = 1; i < 5; i++) solid((5 + 3 * (i - 1) + 17) / 2, -0.18, 12 - 3 * (i - 1), 0.08, 0.86, 1, i)
-solid(-1.66, 0, 6.75, 0.16)
-solid(4.27, 0, 1.5, 0.2)
-solid(-8, -4.2, 5.95, 7.15, 6)
-solid(-14, -4.15, 6.38, 7.32)
-solid(-4.57, 0.6, 0.78, 0.91, 1.4)
-solid(4.42, 0.7, 1.16, 1, 1.8)
-solid(-3.38, 1.86, 2.53, 0.93, 1.3)
-solid(-1.25, 0.6, 1.31, 0.57, 0.6)
-solid(4.95, 2.03, 0.23, 0.23)
-solid(-4.95, 2.03, 0.23, 0.23)
+solid(7.02, 1.12, 0.09, 0.09)
 for (const key of stations) {
-  const [x, z, w, d, h] = fixtures[key]
-  register(targets, key, x, z, w, d, 2)
-  if (doorOf(key)) continue
   const tier = stationTier(key)
-  solid(x, z, w, d, h, tier)
-  if (key.startsWith('table')) solid(x - 0.054, z + 0.945, 0.584, 0.584, 0.52, tier)
+  for (const only of fixtures[key] === expanded[key] ? [undefined] : [1, 2, 3, 4, 5]) {
+    const [x, z, w, d, h] = floor(only ?? 1)[key]
+    register(targets, key, x, z, w, d, 2)
+    if (doorOf(key)) continue
+    solid(x, z, w, d, h, tier, only)
+    if (key.startsWith('table')) solid(x - 0.054, z + 0.945, 0.584, 0.584, 0.52, tier)
+  }
 }
 export const spawn = { x: 0.15, z: -4.75, yaw: 0, pitch: -0.14 }
 export function clear(x: number, z: number, r = 0.29, height = 0, tier = 1, minutes = 480) {
-  if (x < -17.95 + r || x > 17.35 - r || z < -8 + r || z > 18.55 - r) return false
-  if (z < 0 && x > 5 + (tier - 1) * 3 - 0.12 && x < 17.35) return false
+  if (
+    x < -24 + r ||
+    x > 33.5 - r ||
+    z < -25 + r ||
+    z > 18.55 - r ||
+    (z > 14.25 - r && (x < -18.5 || x > 16.5))
+  )
+    return false
   if (
     Math.abs(z - threshold) < r + 0.1 &&
     shops.some((id) => Math.abs(x - district[id].x) < 1.2 && !isOpen(minutes, id))
@@ -157,7 +186,7 @@ export function nearest(p: Point, yaw: number, pitch = -0.14, reach = interactio
   for (const key of nearby(p)) {
     if (stationTier(key) > tier) continue
     if (isShop(key) && (p.z < threshold || Math.abs(p.x - district[key].x) > 2.4)) continue
-    const [x, z, w, d, h] = fixtures[key]
+    const [x, z, w, d, h] = floor(tier)[key]
     const [x0, x1] = slab(p.x, dx, x, w),
       [z0, z1] = slab(p.z, dz, z, d)
     const start = Math.max(x0, z0, 0),

@@ -10,8 +10,9 @@ export const levels = {
   animation: [10, 15, 24, 30, 60],
   detail: [0, 1, 2, 2, 2],
   trees: [0, 1, 2, 2, 2],
+  lighting: [0, 0, 1, 1, 1],
   aa: [0, 0, 1, 1, 1],
-  particles: [0, 25, 60, 100, 100],
+  particles: [10, 25, 60, 100, 100],
   textures: [1, 1, 2, 4, 8],
 }
 export type Option = keyof typeof levels
@@ -40,7 +41,7 @@ export function quality() {
   return {
     ...config,
     preset: presets[i],
-    fps: [30, 45, 60, -1].includes(prefs.fps) ? prefs.fps : i < 2 ? 30 : 60,
+    fps: [30, 45, 60, 90, 100, 120, 144, -1].includes(prefs.fps) ? prefs.fps : i < 2 ? 30 : 60,
   }
 }
 export type Quality = ReturnType<typeof quality>
@@ -50,10 +51,11 @@ export function advanced() {
     dpr: t('Batas rasio piksel', 'Pixel ratio cap'),
     shadows: t('Bayangan (px)', 'Shadows (px)'),
     radius: t('Jarak bayangan (m)', 'Shadow distance (m)'),
-    distance: t('Jarak NPC (m)', 'NPC distance (m)'),
-    animation: t('Animasi NPC (Hz)', 'NPC animation (Hz)'),
+    distance: t('Detail NPC (m)', 'Full NPC detail (m)'),
+    animation: t('Gerak jauh (Hz)', 'Distant poses (Hz)'),
     detail: t('Detail lingkungan', 'Environment detail'),
     trees: t('Vegetasi', 'Vegetation'),
+    lighting: t('Lampu tambahan', 'Extra lighting'),
     aa: t('Anti-aliasing · mulai ulang', 'Anti-aliasing · next launch'),
     particles: t('Partikel (%)', 'Particles (%)'),
     textures: t('Filter tekstur (×)', 'Texture filtering (×)'),
@@ -62,7 +64,7 @@ export function advanced() {
     if (k === 'trees' || k === 'detail')
       return [t('Sedikit', 'Sparse'), t('Sedang', 'Medium'), t('Penuh', 'Full')][n]
     if (!n) return t('Mati', 'Off')
-    if (k === 'aa') return t('Aktif', 'On')
+    if (k === 'aa' || k === 'lighting') return t('Aktif', 'On')
     return n
   }
   return (

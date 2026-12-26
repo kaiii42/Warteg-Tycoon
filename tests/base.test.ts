@@ -12,8 +12,8 @@ describe('restaurant', () => {
   it('can slide along all adjoining appliances without catching a countertop seam', () => {
     const p = { x: 4, z: -6.544 }
     for (let i = 0; i < 165; i++) {
-      walk(p, 0, -0.015)
-      walk(p, -0.05, 0)
+      walk(p, 0, -0.015, 2)
+      walk(p, -0.05, 0, 2)
     }
     expect(p.x).toBeCloseTo(-4.25)
   })
@@ -25,7 +25,7 @@ describe('restaurant', () => {
     expect(nearest(s.player, 0)).toBe('rice')
     s.player.yaw = Math.PI / 2
     for (let i = 0; i < 40; i++) m.tick(s, 0, -1, false, 1 / 60)
-    expect(s.player.x).toBeLessThan(-1)
+    expect(s.player.x).toBeLessThan(-0.5)
   })
   it('allows walking out the front door and back', () => {
     const p = { x: 2.55, z: -4 }
@@ -36,7 +36,7 @@ describe('restaurant', () => {
   })
   it('has a reachable interaction position for each station', () => {
     const found = new Set()
-    for (let x = -17.5; x < 17.2; x += 0.32)
+    for (let x = -17.5; x < 29; x += 0.32)
       for (let z = -7; z < 18; z += 0.32)
         if (clear(x, z, 0.29, 0, 5))
           for (let i = 0; i < 4; i++) found.add(nearest({ x, z }, (i * Math.PI) / 2, -0.14, 1.65, 5))

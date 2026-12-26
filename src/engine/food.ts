@@ -14,7 +14,7 @@ import { contents, model, Plate } from './dishes'
 import type { Rig } from '../world/rig'
 
 const material = new T.MeshLambertMaterial({ vertexColors: true })
-function cabinet(scene: T.Scene, id: Dish, i: number) {
+function cabinet(scene: T.Group, id: Dish, i: number) {
   const x = -4.322 + (i % 6) * 0.85,
     dy = i >= 6 ? 0.399 : 0
   const portions = new T.InstancedMesh(model(id), material, 6)
@@ -55,22 +55,27 @@ function cabinet(scene: T.Scene, id: Dish, i: number) {
 }
 
 export class FoodView {
+  private rack = new T.Group()
   private hand = new Plate()
   private kit = new T.Group()
   private trays: ReturnType<typeof cabinet>[]
   private prev = ''
   constructor(scene: T.Scene) {
-    const shelves = group(scene)
+    scene.add(this.rack)
+    const shelves = group(this.rack)
     this.trays = dishes.map((id, i) => {
       const x = -4.322 + (i % 6) * 0.85,
         dy = i >= 6 ? 0.399 : 0
       box(shelves, steel, x, 0.985 + dy, -0.59, 0.754, 0.072, 0.55, 0.032)
       box(shelves, 0x768687, x, 1.022 + dy, -0.59, 0.703, 0.008, 0.496)
-      return cabinet(scene, id, i)
+      return cabinet(this.rack, id, i)
     })
     batch(shelves)
   }
   update(k: Kitchen | undefined, camera: T.PerspectiveCamera, rig: Rig, dirty = false, cooking = false) {
+    const compact = (k?.tier ?? 1) === 1
+    this.rack.scale.x = compact ? 0.303 : 1
+    this.rack.position.x = compact ? 0.603 : 0
     this.trays.forEach((update, i) => {
       const f = k?.trays[dishes[i]]
       update(k ? (f?.count ?? 0) : 6, f?.quality ?? 100)

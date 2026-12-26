@@ -1,3 +1,4 @@
+import { intensity } from './weather'
 import type { State } from './game'
 import { dishes, recipes, type Dish } from './kitchen'
 
@@ -82,13 +83,22 @@ export function popularity(s: State) {
   for (const v of s.business.ledger) for (const d of v.food) sales[d]++
   return sales
 }
-export const demand = { favorite: 2.6, preferred: 1.7, disliked: 0.09, repeat: 0.42, afternoon: 1.65 }
+export const demand = {
+  iced: 0.23,
+  warm: 0.28,
+  favorite: 2.6,
+  preferred: 1.7,
+  disliked: 0.09,
+  repeat: 0.42,
+  afternoon: 1.65,
+}
 export function weights(s: State, type: Profile) {
   const p = profiles[type],
     b = s.business,
     k = s.kitchen
   const recent = b.ledger.slice(-3).flatMap((v) => v.food)
-  const sold = popularity(s)
+  const sold = popularity(s),
+    rain = intensity(s.weather, 1)
   return dishes.map((id) => {
     const price = b.prices[id],
       base = recipes[id].price,
@@ -108,6 +118,7 @@ export function weights(s: State, type: Profile) {
       !amount || price > base * 1.8 || price > p.budget
         ? 0
         : affinity *
+          (kind === 'drink' ? 1 + demand.iced * (1 - rain) : 1 + demand.warm * rain) *
           (snack && s.minutes >= 840 ? demand.afternoon : 1) *
           (kind === 'drink' ? p.drink : kind === 'dessert' ? p.dessert : 1) *
           (1 + Math.min(0.45, sold[id] * 0.03)) *

@@ -10,6 +10,7 @@ import { transfers } from './ui/transfers'
 import {
   touch,
   detect,
+  desktopMode,
   applyLayout,
   padAxis,
   mobileButtons,
@@ -24,13 +25,14 @@ import { intro, help, journal, controls, hint, title, waypoint, promptText } fro
 import { book, held, inventory, kitchenPanel, kitchenAction, animateCooking } from './ui/kitchen'
 import { current, steps } from './core/kitchen'
 import { businessAction, dashboard, order, prices, servicePanel, shop } from './ui/shop'
-import { tickBusiness, totals, customer, guests, matches } from './core/business'
-import { newDay, trading, dawn } from './core/day'
+import { tickBusiness, customer, guests, matches } from './core/business'
+import { advanceTime, canSleep, newDay } from './core/day'
 import { doorOf, threshold, worktop, interaction } from './world/layout'
 import { district, isShop, hours, isOpen } from './core/district'
-import { neighbors, schedule } from './core/neighbors'
+import { intensity } from './core/weather'
+import { neighbors, schedule, interactionDistance } from './core/neighbors'
 import { deed } from './ui/guide'
-import { ticketDetails } from './ui/shop'
+import { status, reportPanel, ticketDetails } from './ui/shop'
 import { mapPanel } from './ui/map'
 import { View } from './engine/view'
 import { tone, kitchenSound, suspendAudio } from './engine/sound'
@@ -64,6 +66,7 @@ let toastTimer = 0,
   interrupted = false
 let damaged = new Set<State['slot']>()
 let trainer: ReturnType<typeof import('./devtools/trainer').trainer> | undefined
+let returnToIntro = false
 let rebind: Action | undefined
 const pad = { x: 0, z: 0, id: -1 }
 let sprint = false,
@@ -101,8 +104,35 @@ function menu() {
  <div class="row top">${button('language', prefs.lang.toUpperCase(), 'globe', 'pill')}${round('sound', t('Suara', 'Sound'), prefs.sound ? 'audio' : 'muted')}${document.fullscreenEnabled ? round('fullscreen', t('Layar penuh', 'Fullscreen'), 'fullscreen') : ''}</div>
  <div class="app-footer">${appButtons}<button data-do="about" class="version" aria-label="${t('Tentang game', 'About Game')}"><b>${brand.credit}</b><span>v${brand.version} · ${brand.copyright}<span id="connection"></span></span></button></div></div>`
   renderAppStatus()
+  if (import.meta.env.DEV) syncTrainer()
+}
+function leaveTrainer() {
+  const original = trainer?.end()
+  if (!original) {
+    close()
+    return menu()
+  }
+  play(original)
+  if (returnToIntro) dialog(t('Perjalananmu', 'Your story'), intro(original, touch()))
+}
+function syncTrainer() {
+  const entry = document.querySelector('[data-do="trainer"]')
+  if (!desktopMode()) {
+    entry?.remove()
+    if (state?.slot === 'dev') leaveTrainer()
+    return
+  }
+  if (entry) return
+  const title = ui.querySelector('.title .top')
+  if (title)
+    title.insertAdjacentHTML('afterbegin', button('trainer', 'Trainer · F10', undefined, 'pill'))
+  else
+    layer
+      .querySelector('[data-do="save"]')
+      ?.insertAdjacentHTML('beforebegin', button('trainer', 'Trainer · F10'))
 }
 function layout() {
+  if (import.meta.env.DEV) syncTrainer()
   if (!state) return
   ui.classList.toggle('touch', touch())
   ui.classList.toggle('folded', collapsed)
@@ -153,13 +183,12 @@ function updateHUD() {
   if (!modal()) station = active
   view.mark(active)
   const prompt = el('prompt') as HTMLButtonElement
-  const local =
-    !active && s.player.z > 9 && s.player.z < 14
-      ? neighbors.find((_, i) => {
-          const a = schedule(i, s.minutes)
-          return a && Math.hypot(a.x - s.player.x, a.z - s.player.z) < 1.6
-        })
-      : undefined
+  const local = !active
+    ? neighbors.find((_, i) => {
+        const a = schedule(i, s.minutes, intensity(s.weather, 1))
+        return a && Math.hypot(a.x - s.player.x, a.z - s.player.z) < interactionDistance
+      })
+    : undefined
   const caption = active ? promptText(s, active) : local ? local.name + ' · ' + local.hello : ''
   const value = (!touch() && active ? '<kbd>' + key('use') + '</kbd>' : '') + caption
   if (prompt.innerHTML !== value) prompt.innerHTML = value
@@ -183,6 +212,7 @@ function updateHUD() {
     b.carrying,
     b.dirty.join(),
     b.next,
+    b.queue.length,
     c?.stage,
     g.enabled,
     g.done.length,
@@ -204,7 +234,7 @@ function updateHUD() {
       ':' +
       String(Math.floor(s.minutes % 60)).padStart(2, '0') +
       ' · ' +
-      (trading(s) ? t('Buka', 'Open') : t('Tutup', 'Closed')),
+      status(s),
   )
   const meal = b.carrying ? t('Piring kotor', 'Dirty plate') : held(s.kitchen)
   txt('held', meal ? t('Dibawa · ', 'Holding · ') + meal : '')
@@ -298,6 +328,7 @@ function pause() {
       appButtons +
       button('quit', t('Simpan & Menu Utama', 'Save & main menu')),
   )
+  if (import.meta.env.DEV) syncTrainer()
 }
 function settings() {
   const select = (key: string, title: string, current: string, items: string[], labels: string[]) =>
@@ -325,8 +356,29 @@ function settings() {
         'fps',
         'FPS',
         String(prefs.fps),
-        ['0', '30', '45', '60', '-1'],
-        ['Auto', '30', '45', '60', t('Tanpa batas', 'Unlimited')],
+        ['0', '30', '45', '60', ...(touch() ? [] : ['90', '100', '120', '144']), '-1'],
+        [
+          'Auto',
+          '30',
+          '45',
+          '60',
+          ...(touch() ? [] : ['90', '100', '120', '144']),
+          t('Tanpa batas', 'Unlimited'),
+        ],
+      ) +
+      select(
+        'adaptive',
+        t('Resolusi dinamis', 'Dynamic resolution'),
+        String(prefs.dynamic),
+        ['true', 'false'],
+        ['On', 'Off'],
+      ) +
+      select(
+        'flash',
+        t('Kilat', 'Lightning flashes'),
+        String(prefs.lightning),
+        ['true', 'false'],
+        ['On', 'Off'],
       ) +
       advanced() +
       select(
@@ -442,6 +494,25 @@ async function store(show: boolean) {
 }
 async function action(id: string) {
   if (document.hidden || background || interrupted) return
+  if (import.meta.env.DEV && id === 'trainer') {
+    if (!desktopMode()) return
+    if (el('trainer')) return close()
+    if (!trainer) {
+      const module = await import('./devtools/trainer')
+      if (!desktopMode() || document.hidden || background || interrupted || el('trainer')) return
+      trainer ??= module.trainer(view)
+    }
+    if (!state) {
+      returnToIntro = false
+      play(trainer.enter())
+    } else if (state.slot !== 'dev') {
+      returnToIntro = !!layer.querySelector('.story')
+      if (!returnToIntro) void store(false)
+      state = trainer.enter(state)
+    }
+    rebind = undefined
+    return trainer.render(state!, dialog)
+  }
   if (id === 'dismiss') {
     rotateDismissed = true
     layout()
@@ -596,6 +667,8 @@ async function action(id: string) {
     prefs.graphics = read('quality')
     prefs.lang = read('lang') === 'id' ? 'id' : 'en'
     prefs.fps = +read('fps')
+    prefs.lightning = read('flash') === 'true'
+    prefs.dynamic = read('adaptive') === 'true'
     prefs.touch = read('touch')
     prefs.sound = read('audio') === 'true'
     prefs.sensitivity = +read('sensitivity')
@@ -626,10 +699,7 @@ async function action(id: string) {
     if (id === 'inventory') mark(state, 'inventory')
     if (id === 'book') mark(state, 'book')
     if (import.meta.env.DEV && trainer && state.slot === 'dev' && id.startsWith('dev-')) {
-      if (id === 'dev-exit') {
-        play(trainer.end()!)
-        return
-      }
+      if (id === 'dev-exit' || !desktopMode()) return leaveTrainer()
       trainer.run(state, id)
       trainer.render(state, dialog)
       return
@@ -644,20 +714,21 @@ async function action(id: string) {
     if (id === 'sleep') {
       if (state.business.sales && !state.business.open && state.guide.done.includes('report'))
         mark(state, 'closed', 'review')
-      const report = totals(state, state.day)
       return dialog(
-        t('Akhiri hari?', 'End day?'),
-        '<p>' +
-          t('Laba hari ini', 'Today’s profit') +
-          ' · ' +
-          rp(report.net) +
-          '</p><p>' +
-          t('Pesanan yang belum disajikan akan dibatalkan.', 'Unserved orders will be cancelled.') +
-          '</p>' +
-          button('next', t('Besok pukul 08.00', 'Tomorrow at 08:00'), 'clock', 'primary'),
+        t('Akhiri hari?', 'End day?') + ' · ' + state.day,
+        reportPanel(state) +
+          (canSleep(state)
+            ? button('next', t('Bangun pukul 06.00', 'Wake at 06:00'), 'clock', 'primary')
+            : '<p>' +
+              t(
+                'Selesaikan masakan dan tunggu semua pelanggan pulang.',
+                'Finish cooking and wait for all customers to leave.',
+              ) +
+              '</p>'),
       )
     }
     if (id === 'next') {
+      if (!canSleep(state) || !(await store(true))) return
       const previous = structuredClone(state)
       const wasComplete = chapter(state) === 10
       finishDay(state)
@@ -776,6 +847,19 @@ function input() {
   }
   window.addEventListener('keydown', (e) => {
     if (background || document.hidden || interrupted) return
+    if (
+      import.meta.env.DEV &&
+      (e.code === 'F10' || e.key === 'F10') &&
+      desktopMode() &&
+      !e.shiftKey &&
+      !e.altKey &&
+      !e.ctrlKey &&
+      !e.metaKey
+    ) {
+      e.preventDefault()
+      if (!e.repeat) void action('trainer')
+      return
+    }
     if (rebind) {
       e.preventDefault()
       if (e.code === 'Escape') {
@@ -794,19 +878,6 @@ function input() {
     if (e.code === 'F9' && diagnostic) {
       e.preventDefault()
       if (!e.repeat) diagnostic.toggle()
-      return
-    }
-    if (import.meta.env.DEV && state && e.code === 'F10' && trainer) {
-      e.preventDefault()
-      if (e.repeat) return
-      if (el('trainer')) {
-        close()
-        return
-      }
-      if (modal()) return
-      if (state.slot !== 'dev') void store(false)
-      state = trainer.enter(state)
-      trainer.render(state, dialog)
       return
     }
     if (e.code === 'Escape' && !e.repeat) {
@@ -979,6 +1050,7 @@ function frame(now: number) {
   if (interrupted || background || document.hidden) return
   if (state && modal() && document.hasFocus()) animateCooking(state.kitchen, dt)
   if (state && !modal()) {
+    const startLogic = import.meta.env.DEV ? performance.now() : 0
     acc += dt
     const held = (cmd: Action) => Number(keys.has(bindings[cmd]))
     while (acc >= 1 / 60) {
@@ -990,19 +1062,27 @@ function frame(now: number) {
         1 / 60,
       )
       tickBusiness(state, 1 / 60)
-      state.minutes += 1 / 300
-      if (state.minutes >= 1440) {
-        dawn(state)
-        state.minutes = 0
-      }
+      const event = advanceTime(state, 1 / 60)
+      if (event)
+        notify(
+          {
+            last: t('Pesanan terakhir hingga 21.00', 'Last orders until 21:00'),
+            cutoff: t('Pesanan ditutup · selesaikan layanan', 'Orders closed · finish service'),
+            close: t('Warteg tutup · laporan tersedia', 'Closed · report available'),
+            dawn: t('Hari baru', 'New day'),
+          }[event],
+        )
       acc -= 1 / 60
     }
+    if (import.meta.env.DEV && diagnostic) diagnostic.stats.simulation = performance.now() - startLogic
     observe(state)
     if ((autosave += dt) > 50) {
       autosave = 0
       void store(false)
     }
+    const startHUD = import.meta.env.DEV ? performance.now() : 0
     updateHUD()
+    if (import.meta.env.DEV && diagnostic) diagnostic.stats.hud = performance.now() - startHUD
   }
   const limit = view.config.fps
   if (limit > 0) {
@@ -1012,12 +1092,14 @@ function frame(now: number) {
   }
   const elapsed = (now - lastDraw) / 1000
   lastDraw = now
+  if (import.meta.env.DEV) diagnostic?.begin()
   view.draw(
     state,
     Math.min(elapsed, 0.25),
     movement.speed,
     !!el('meter'),
     !!layer.querySelector('.story'),
+    modal() ? 0 : acc,
   )
   diagnostic?.update(state, elapsed)
 }
@@ -1059,7 +1141,6 @@ async function start() {
   el('world').append(view.canvas)
   if (import.meta.env.DEV) {
     diagnostic = (await import('./devtools/diagnostics')).diagnostics(view)
-    trainer = (await import('./devtools/trainer')).trainer()
   }
   input()
   view.draw(undefined, 0)

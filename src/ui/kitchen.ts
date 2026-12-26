@@ -24,7 +24,7 @@ import {
 import { t, rp } from '../core/game'
 import type { Station } from '../world/layout'
 import { name } from './text'
-import { district, shops, upgrades } from '../core/district'
+import { district, shops, upgrades, requiredTier } from '../core/district'
 
 export const act = (id: string, text: string, primary = false, disabled = false) =>
   `<button data-do="${id}" ${disabled ? 'disabled' : ''} class="${primary ? 'primary' : ''}">${text}</button>`
@@ -44,7 +44,14 @@ export function inventory(k: Kitchen, balance: number) {
   return (
     line(t('Dana tersedia', 'Cash on hand'), rp(balance)) +
     act('book', t('Buku resep', 'Recipe book'), true) +
-    ingredients.map((i) => line(itemName(i), k.stock[i] + ' ' + items[i].unit)).join('')
+    ingredients
+      .map((i) =>
+        line(
+          itemName(i),
+          k.stock[i] + ' ' + items[i].unit + (k.age[i] ? ' · ' + k.age[i] + t(' hari', ' days') : ''),
+        ),
+      )
+      .join('')
   )
 }
 export function book(k: Kitchen, choose = false) {
@@ -61,7 +68,7 @@ export function book(k: Kitchen, choose = false) {
             `<span class="${k.stock[j] < (r.needs[j] ?? 0) ? 'missing' : ''}">${itemName(j)} ${r.needs[j]}${items[j].unit}${k.stock[j] < (r.needs[j] ?? 0) ? ' · ' + district[shops.find((id) => district[id].goods.includes(j))!].title : ''}</span>`,
         )
         .join(' · ')
-      return `<div class="entry"><h3>${r.title} ×${yieldSize(k, i)}</h3><p>${need && !k.gear.includes(need) ? '<b class="missing">Toko Peralatan · ' + upgrades[need][0] + '</b><br>' : ''}${needs}</p><small>${r.actions.map((a) => t(steps[a].id, steps[a].en) + ' (' + name(steps[a].at) + ')').join(' → ')}</small>
+      return `<div class="entry"><h3>${r.title} ×${yieldSize(k, i)}</h3><p>${need && !k.gear.includes(need) ? '<b class="missing">Tier ' + requiredTier(need) + ' · Toko Peralatan · ' + upgrades[need][0] + '</b><br>' : ''}${needs}</p><small>${r.actions.map((a) => t(steps[a].id, steps[a].en) + ' (' + name(steps[a].at) + ')').join(' → ')}</small>
    ${choose ? act('take-' + i, full ? t('Baki penuh', 'Tray full') : ok ? t('Ambil bahan', 'Take ingredients') : t('Stok kurang', 'Low stock'), false, full || !ok || !!k.batch || !!portions(k.plate)) : ''}</div>`
     })
     .join('')

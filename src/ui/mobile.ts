@@ -8,13 +8,20 @@ import { installed } from '../pwa'
 const coarse = matchMedia('(pointer: coarse)')
 let method: 'touch' | 'keys' | undefined
 export function touch() {
-  if (import.meta.env.DEV && document.body.dataset.input) return document.body.dataset.input === 'touch'
   if (prefs.touch !== 'auto') return prefs.touch === 'on'
   if (method) return method === 'touch'
   return (
     coarse.matches ||
     (navigator.maxTouchPoints > 0 &&
       (installed() || Math.min(innerWidth, innerHeight) <= 850 || !matchMedia('(hover:hover)').matches))
+  )
+}
+// A hardware keyboard can change the last input on a phone without changing its primary pointer.
+export function desktopMode() {
+  return (
+    !touch() &&
+    !coarse.matches &&
+    (navigator.maxTouchPoints === 0 || matchMedia('(pointer: fine)').matches)
   )
 }
 export function detect(redraw: () => void) {

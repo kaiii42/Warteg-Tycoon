@@ -141,7 +141,7 @@ it('blocks unsafe renovations, expands collision boundaries, seats customers and
   for (let tier = 2; tier <= 5; tier++) {
     const plan = plans[tier - 1],
       before = s.balance
-    const x = 5.75 + 3 * (tier - 2)
+    const x = 5.75 + 3 * plans[tier - 2].bays
     expect(clear(x, -1, 0.29, 0, tier - 1)).toBe(false)
     expect(renovate(s, tier)).toBe(true)
     expect(s.balance).toBe(before - plan.cost)
@@ -168,7 +168,9 @@ it('blocks unsafe renovations, expands collision boundaries, seats customers and
     }
     expect(decode(s)).toEqual(s)
   }
-  expect(s.kitchen.gear.sort()).toEqual([...gear].sort())
+  expect(s.kitchen.gear.sort()).toEqual(plans.flatMap((p) => p.kit).sort())
+  for (const key of gear.filter((k) => !s.kitchen.gear.includes(k)))
+    expect(improve(s, 'tools', key)).toBe(true)
 })
 it('locks signature recipes until equipment is installed and carries chapter milestones through skipped guidance', () => {
   const s = initial()
@@ -179,10 +181,8 @@ it('locks signature recipes until equipment is installed and carries chapter mil
   expect(startBatch(s.kitchen, 'eilla')).toBe(false)
   expect(startBatch(s.kitchen, 'annya')).toBe(false)
   expect(improve(s, 'builder', 'oven')).toBe(false)
-  expect(improve(s, 'tools', 'oven')).toBe(true)
   expect(improve(s, 'tools', 'oven')).toBe(false)
   expect(improve(s, 'builder', 'sign')).toBe(true)
-  expect(startBatch(structuredClone(s.kitchen), 'annya')).toBe(true)
   s.business.open = false
   s.balance = 24000000
   s.business.sales = 1
@@ -193,11 +193,16 @@ it('locks signature recipes until equipment is installed and carries chapter mil
   s.guide.bestProfit = 150000
   s.business.ledger.push({ day: 1, reason: 'sale', food: ['nasi', 'ayam', 'teh'], amount: 21000 })
   expect(renovate(s, 2)).toBe(true)
+  expect(startBatch(structuredClone(s.kitchen), 'eilla')).toBe(false)
+  expect(improve(s, 'tools', 'wok')).toBe(true)
   expect(startBatch(structuredClone(s.kitchen), 'eilla')).toBe(true)
   advanceStory(s)
   expect(s.estate.chapter).toBe(3)
   expect(hire(s)).toBe(true)
   expect(renovate(s, 3)).toBe(true)
+  expect(improve(s, 'tools', 'oven')).toBe(true)
+  expect(improve(s, 'tools', 'oven')).toBe(false)
+  expect(startBatch(structuredClone(s.kitchen), 'annya')).toBe(true)
   advanceStory(s)
   expect(s.estate.chapter).toBe(4)
   expect(renovate(s, 4)).toBe(true)
@@ -224,7 +229,10 @@ it('verifies a cashier payment and limits branch shipments to one daily stock tr
   expect(dispatch(s, 'annya')).toBe(false)
   expect(s.kitchen.trays.annya?.count).toBe(5)
   expect(s.balance).toBe(balance + 4000 + recipes.annya.price * 3)
-  newDay(s)
+  expect(newDay(s)).toBe(false)
+  s.business.open = false
+  for (let i = 0; i < 24; i++) tickBusiness(s, 1)
+  expect(newDay(s)).toBe(true)
   expect(dispatch(s, 'annya')).toBe(true)
   expect(decode(s)).toEqual(s)
 })

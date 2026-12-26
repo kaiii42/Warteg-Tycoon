@@ -20,7 +20,7 @@ export const district = {
     'Toko Daging',
     'Pak Budi',
     6,
-    18,
+    17,
     0xc94336,
     'Jagal pasar sejak muda · teliti',
     'Paha atau dada? Saya potongkan sekalian, ya.',
@@ -30,8 +30,8 @@ export const district = {
     -11,
     'Toko Ikan',
     'Pak Rahmat',
-    6,
-    16,
+    5,
+    15,
     0x187697,
     'Nelayan pesisir · periang',
     'Baru turun dari perahu! Mau ikan yang mana?',
@@ -42,7 +42,7 @@ export const district = {
     'Toko Sembako',
     'Bu Ratna',
     6,
-    20,
+    21,
     0xa05025,
     'Pemilik toko keluarga · hemat',
     'Kalau sering bikin kue, beli sekalian untuk seminggu.',
@@ -52,8 +52,8 @@ export const district = {
     -1,
     'Pasar Melati',
     'Bu Sari',
-    6,
-    19,
+    5,
+    17,
     0x167154,
     'Petani sayur · ramah',
     'Dulu Kakek selalu pilih cabai sendiri. Coba lihat yang merah ini!',
@@ -104,7 +104,7 @@ export const district = {
     14,
     'Toko Gas',
     'Pak Agus',
-    7,
+    6,
     21,
     0x287970,
     'Pengantar LPG · sigap',
@@ -155,15 +155,41 @@ export type Gear = keyof typeof upgrades
 export const gear = Object.keys(upgrades) as Gear[]
 export const equipment = gear.slice(gear.indexOf('wok'))
 function plan(name: string, cost: number, rating: number, sales: number, bays: number, kit: Gear[]) {
-  return { name, cost, rating, sales, bays, capacity: 4 * (1 + bays), area: 80 + 24 * bays, kit }
+  return {
+    name,
+    cost,
+    rating,
+    sales,
+    bays,
+    capacity: 4 * (1 + bays),
+    area: bays ? 80 + 24 * bays : 48,
+    kit,
+  }
 }
 export const plans = [
   plan('Warisan Kakek', 0, 0, 0, 0, []),
-  plan('Warteg Sederhana', 450000, 45, 8, 1, ['paint', 'cabinet', 'shelves', 'wok']),
-  plan('Warteg Modern', 1400000, 55, 30, 2, ['tiles', 'lights', 'fridge', 'freezer', 'oven', 'fryer']),
-  plan('Rumah Makan Jae', 3800000, 65, 75, 3, ['counter', 'tables', 'sign', 'stove', 'cooker']),
-  plan('Jae Culinary Empire', 9000000, 75, 150, 4, ['chairs', 'sink', 'decor']),
+  plan('Warteg Sederhana', 450000, 45, 8, 1, ['paint', 'cabinet', 'shelves']),
+  plan('Warteg Modern', 1400000, 55, 30, 3, ['tiles', 'lights']),
+  plan('Rumah Makan Jae', 3800000, 65, 75, 6, ['counter', 'tables', 'sign']),
+  plan('Jae Culinary Empire', 9000000, 75, 150, 8, ['chairs', 'sink', 'decor']),
 ]
+export const bayTier = (bay: number) => plans.findIndex((p) => p.bays >= bay) + 1
+export const requiredTier = (key: Gear) =>
+  (
+    ({
+      wok: 2,
+      cooker: 2,
+      fridge: 3,
+      freezer: 3,
+      oven: 3,
+      fryer: 3,
+      stove: 4,
+      cabinet: 2,
+      shelves: 2,
+      counter: 2,
+      decor: 2,
+    }) as Partial<Record<Gear, number>>
+  )[key] ?? 1
 export const branchCost = 350000
 export function estate() {
   return {
@@ -193,7 +219,7 @@ export function validEstate(s: State) {
     inRange(e.dispatchDay, e.branch ? s.day : 0) &&
     Array.isArray(g) &&
     new Set(g).size === g.length &&
-    g.every((i) => gear.includes(i)) &&
+    g.every((i) => gear.includes(i) && (s.slot === 'dev' || e.tier >= requiredTier(i))) &&
     plans.slice(0, e.tier).every((p) => p.kit.every((i) => g.includes(i))) &&
     shops.every((id) => {
       const a = e.suppliers?.[id]

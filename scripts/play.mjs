@@ -44,7 +44,41 @@ try {
   await button('career').waitFor({ timeout: 25000 })
   await page.locator('#splash').waitFor({ state: 'detached' })
   await snap('title')
-  if (process.argv.includes('sizes')) {
+  if (process.argv.includes('trainer') && mobile) {
+    const tap = (id) => button(id).tap({ timeout: 12000 })
+    await page.setViewportSize({ width: 360, height: 640 })
+    const unavailable = async () => {
+      assert.equal(await button('trainer').count(), 0)
+      await key('F10')
+      assert.equal(await page.locator('#trainer').count(), 0)
+      assert.equal(
+        await page.evaluate(() =>
+          performance.getEntriesByType('resource').some((r) => r.name.includes('/devtools/trainer')),
+        ),
+        false,
+      )
+    }
+    await unavailable()
+    await snap('mobile-title')
+    await tap('career')
+    await unavailable()
+    await tap('skip')
+    await unavailable()
+    await page.setViewportSize({ width: 844, height: 390 })
+    await tap('pause')
+    await unavailable()
+    await snap('mobile-pause')
+    await tap('settings')
+    await page.locator('#touch').selectOption('off')
+    await tap('apply')
+    await key('Escape')
+    await unavailable()
+    await key('Escape')
+    assert.equal(await page.locator('#cash').innerText(), 'Rp5.000.000')
+    console.log(
+      'Mobile title, intro, gameplay and pause exclude the trainer, including with keyboard input',
+    )
+  } else if (process.argv.includes('sizes')) {
     for (const [width, height] of [
       [1920, 1080],
       [1366, 768],
@@ -113,8 +147,26 @@ try {
   } else {
     if (full) await loop(page, snap, mobile)
     else {
+      if (process.argv.includes('trainer')) {
+        await key('F10')
+        await button('dev-exit').waitFor()
+        await key('F10')
+        assert.match(await page.locator('#time').innerText(), /DEV/)
+        await key('Escape')
+        await click('trainer')
+        await click('dev-exit')
+        await click('trainer')
+        await click('dev-add')
+        await click('dev-exit')
+        assert.equal(await button('continue').count(), 0)
+      }
       await click('career')
       await snap('intro')
+      if (process.argv.includes('trainer')) {
+        await key('F10')
+        await click('dev-exit')
+        assert.ok(await button('skip').isVisible())
+      }
       await click('skip')
       await snap('kitchen')
       if (process.argv.includes('review')) {
@@ -153,17 +205,15 @@ try {
         assert.equal(await button('bind-use').innerText(), 'E')
         console.log('Help, key reassignment, interaction clearing and English camera settings passed')
       } else if (process.argv.includes('trainer')) {
+        await key('Escape')
         await key('F10')
+        await page.locator('#trainer').waitFor()
+        await snap('trainer')
         await page.locator('#trainer summary').first().click()
         await page.locator('#metrics').filter({ hasText: 'triangles' }).waitFor()
-        await click('dev-layout-mobile')
-        assert.equal(await page.locator('body').getAttribute('data-layout'), 'mobile')
-        await key('F10')
-        assert.ok(await page.locator('#stick').isVisible())
-        await key('F10')
-        await page.locator('#trainer summary').first().click()
-        await click('dev-layout-desktop')
-        assert.equal(await page.locator('body').getAttribute('data-layout'), 'desktop')
+        await page.locator('#find-command').fill('rupiah')
+        assert.equal(await page.locator('#trainer label:visible').count(), 1)
+        await page.locator('#find-command').fill('')
         await click('dev-add')
         for (const [index, vendor] of [
           'Pak Budi',
@@ -188,6 +238,23 @@ try {
           await key('Escape')
           await key('F10')
         }
+        await click('dev-sky-storm')
+        await click('dev-time3')
+        await click('dev-freeze')
+        await page.locator('#dev-preview').fill('4')
+        await click('dev-preview')
+        await page.locator('#dev-crowd').fill('7')
+        await click('dev-crowd')
+        await key('F10')
+        await page.waitForTimeout(500)
+        assert.match(await page.locator('#time').innerText(), /22:30/)
+        await snap('trainer-storm')
+        await key('F10')
+        await click('dev-dismiss')
+        await click('dev-reset')
+        await click('dev-resume')
+        await click('dev-sky-sun')
+        await click('dev-time5')
         await click('dev-meal')
         await key('F10')
         await page.waitForTimeout(350)
@@ -201,6 +268,25 @@ try {
         await key('F10')
         await click('dev-exit')
         assert.equal(await page.locator('#cash').innerText(), 'Rp5.000.000')
+        await key('F10')
+        await click('dev-add')
+        await key('F10')
+        await key('Escape')
+        await click('settings')
+        await page.locator('#touch').selectOption('on')
+        await click('apply')
+        assert.equal(await page.locator('#cash').innerText(), 'Rp5.000.000')
+        assert.ok(await page.locator('#stick').isVisible())
+        await key('Escape')
+        assert.equal(await button('trainer').count(), 0)
+        await key('F10')
+        assert.equal(await page.locator('#trainer').count(), 0)
+        await click('settings')
+        await page.locator('#touch').selectOption('auto')
+        await click('apply')
+        await key('Escape')
+        await click('trainer')
+        await click('dev-exit')
         await key('m')
         await snap('map')
         await key('Escape')

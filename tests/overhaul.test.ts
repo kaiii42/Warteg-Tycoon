@@ -126,7 +126,7 @@ describe('context and guidance', () => {
     const s = initial()
     s.business.dirty[0] = true
     s.kitchen.plates--
-    const p = { x: -2, z: -2 }
+    const p = { x: -0.45, z: -2 }
     expect(nearest(p, Math.PI)).toBe('display')
     expect(nearest(p, Math.PI, 0.86)).toBeUndefined()
     expect(nearest(p, Math.PI / 2)).toBeUndefined()

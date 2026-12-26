@@ -26,7 +26,7 @@ import {
 import { act, line } from './kitchen'
 import type { Station } from '../world/layout'
 import { name } from './text'
-import { trading } from '../core/day'
+import { phase, payroll, trading } from '../core/day'
 import {
   district,
   branchCost,
@@ -40,7 +40,18 @@ import {
   type Gear,
   type Shop,
 } from '../core/district'
-import { improve, roomFor, openBranch, dispatch, renovate, eligible, hire, wage } from '../core/business'
+import { requiredTier } from '../core/district'
+import {
+  dailyReport,
+  improve,
+  roomFor,
+  openBranch,
+  dispatch,
+  renovate,
+  eligible,
+  hire,
+  wage,
+} from '../core/business'
 import { tableAt } from '../world/layout'
 import { count, icons, category, popularity } from '../core/orders'
 
@@ -89,9 +100,46 @@ export function objective(s: State) {
     return t('Masak satu lauk, lalu isi etalase.', 'Cook a side and fill a tray.')
   return t('Siap melayani', 'Ready to serve')
 }
+export function status(s: State) {
+  return {
+    closed: t('Tutup', 'Closed'),
+    open: t('Buka', 'Open'),
+    last: t('Pesanan akhir', 'Last orders'),
+    rush: t('Ramai', 'Rush'),
+    prep: t('Persiapan', 'Prep'),
+    closing: t('Menyelesaikan pesanan', 'Closing'),
+  }[phase(s)]
+}
+export function reportPanel(s: State) {
+  const a = dailyReport(s)
+  const names = [
+    t('Bahan', 'Ingredients'),
+    t('Peralatan', 'Equipment'),
+    t('Karyawan', 'Employees'),
+    t('Renovasi', 'Renovation'),
+    t('Operasional', 'Operations'),
+    t('Sebelumnya', 'Unclassified legacy'),
+  ]
+  const menu = (v: typeof a.least) => (v ? recipes[v.id].title + ' ×' + v.n : '—')
+  return (
+    line(t('Pendapatan', 'Sales'), rp(a.revenue)) +
+    a.costs.map((cost, i) => (i === 5 && !cost ? '' : line(names[i], rp(cost)))).join('') +
+    line(t('Laba bersih', 'Net profit'), rp(a.net)) +
+    line(t('Saldo', 'Balance'), rp(s.balance)) +
+    line(t('Pelanggan hari ini', 'Customers today'), String(a.customers)) +
+    line(t('Terlaris', 'Best seller'), menu(a.best)) +
+    line(t('Paling sedikit terjual', 'Least sold'), menu(a.least)) +
+    line(t('Terbuang (porsi)', 'Wasted portions'), String(s.business.waste)) +
+    line(
+      t('Kepuasan hari ini', 'Today’s satisfaction'),
+      a.satisfaction ? a.satisfaction + '/100' : '—',
+    ) +
+    line(t('Perubahan reputasi', 'Reputation change'), (a.change > 0 ? '+' : '') + a.change) +
+    line(t('Gaji saat pergantian hari', 'Payroll at rollover'), rp(payroll(s)))
+  )
+}
 export function dashboard(s: State) {
-  const b = s.business,
-    day = totals(s, s.day)
+  const b = s.business
   const sales = popularity(s)
   return (
     act(
@@ -108,17 +156,14 @@ export function dashboard(s: State) {
     t('Hari ', 'Day ') +
     s.day +
     '</h3>' +
-    line(t('Pendapatan', 'Sales'), rp(day.revenue)) +
-    line(t('Belanja', 'Purchases'), rp(day.cost)) +
-    line(t('Laba bersih', 'Net profit'), rp(day.net)) +
-    (s.guide.enabled
-      ? '<small>' +
-        t(
-          'Laba hari ini adalah penjualan dikurangi belanja bahan, termasuk stok yang belum dipakai.',
-          'Daily profit is sales minus purchases, including unused stock.',
-        ) +
-        '</small>'
-      : '') +
+    line(status(s), '08.00–22.00') +
+    '<small>' +
+    t(
+      'Pesanan akhir 20.00–21.00. Stok dan makanan disimpan otomatis.',
+      'Last orders 20:00–21:00. Leftovers stay in storage.',
+    ) +
+    '</small>' +
+    reportPanel(s) +
     line(t('7 hari', '7 days'), rp(totals(s, s.day - 6).net)) +
     line(t('Pelanggan', 'Customers'), String(b.sales)) +
     line(t('Kepuasan', 'Satisfaction'), b.sales ? b.rating + '/100' : '—') +
@@ -224,6 +269,11 @@ export function prices(s: State) {
   )
 }
 let cart: Basket = {}
+export function blueprint(tier: number) {
+  const p = plans[tier - 1],
+    w = p.area / 8
+  return `<svg viewBox="-1 -1 36 10" role="img" aria-label="Tier ${tier}" style="display:block;width:100%;background:#ecdec1;border-radius:8px"><rect width="${w}" height="8" fill="#fdf6df" stroke="#306654" stroke-width=".18"/><rect width="${w}" height="1.15" fill="#26866c"/><rect y="6.7" width="${w - 3.3 - p.bays * 3}" height="1.3" fill="#d68a38"/>${Array.from({ length: p.capacity / 2 }, (_, i) => `<rect x="${w - 1.8 - Math.floor(i / 2) * 3}" y="${2.55 + 2.7 * (i % 2)}" width="1.42" height="1.14" rx=".2" fill="#ae582c"/>`).join('')}</svg>`
+}
 function upgradePanel(s: State, id: Shop) {
   const now = plans[s.estate.tier - 1],
     next = plans[s.estate.tier]
@@ -234,6 +284,14 @@ function upgradePanel(s: State, id: Shop) {
         ' → ' +
         next.name +
         '</h3>' +
+        blueprint(s.estate.tier) +
+        blueprint(s.estate.tier + 1) +
+        '<p>Toko Peralatan · ' +
+        equipment
+          .filter((k) => requiredTier(k) === s.estate.tier + 1)
+          .map((k) => upgrades[k][0])
+          .join(' · ') +
+        '</p>' +
         line(t('Luas', 'Floor area'), now.area + ' → ' + next.area + ' m²') +
         line(t('Kursi', 'Seats'), now.capacity + ' → ' + next.capacity) +
         line(t('Kepuasan', 'Rating'), s.business.rating + ' / ' + next.rating) +
@@ -268,12 +326,14 @@ function upgradePanel(s: State, id: Shop) {
           upgrades[i][0],
           s.kitchen.gear.includes(i)
             ? '✓'
-            : act(
-                'upgrade-' + i,
-                rp(upgrades[i][1]),
-                false,
-                s.balance < upgrades[i][1] || !!s.kitchen.batch,
-              ),
+            : s.estate.tier < requiredTier(i)
+              ? 'Tier ' + requiredTier(i)
+              : act(
+                  'upgrade-' + i,
+                  rp(upgrades[i][1]),
+                  false,
+                  s.balance < upgrades[i][1] || !!s.kitchen.batch,
+                ),
         ),
       )
       .join('')

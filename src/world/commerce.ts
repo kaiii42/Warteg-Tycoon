@@ -4,6 +4,7 @@ import { items } from '../core/kitchen'
 import { threshold } from './layout'
 import {
   batch,
+  luminous,
   box,
   cream,
   cyl,
@@ -17,7 +18,9 @@ import {
   gold,
   foliage,
 } from './art'
-import { crates, person } from './props'
+import { crates } from './props'
+import { person } from './rig'
+import { appearance } from '../core/appearance'
 import { awning, roof } from './warteg'
 
 function facade(root: T.Group, id: Shop, i: number) {
@@ -30,7 +33,7 @@ function facade(root: T.Group, id: Shop, i: number) {
     box(root, cream, sign * 2.45, h / 2, -3.5, 0.12, h, 7)
     box(root, c, sign * 1.7, 1.28, 0, 1.6, 2.56, 0.19)
     box(root, cream, sign * 1.65, 1.49, 0.105, 1.22, 1.52, 0.07)
-    box(root, 0x43847d, sign * 1.65, 1.49, 0.15, 1.06, 1.34, 0.04)
+    box(root, luminous, sign * 1.65, 1.49, 0.15, 1.06, 1.34, 0.04)
     box(root, cream, sign * 1.65, 1.49, 0.186, 0.04, 1.34, 0.04)
     box(root, cream, sign * 1.65, 1.76, 0.186, 1.08, 0.05, 0.04)
     box(root, wood, sign * 0.91, 1.28, 0.11, 0.1, 2.56, 0.09)
@@ -104,10 +107,27 @@ function interior(root: T.Group, id: Shop) {
   }
   if (id === 'gas') cyl(room, 0x46a451, 1.14, 1.41, -4.1, 0.25, 0.62)
   box(room, 0xfff6d8, 0, 2.88, -3.15, 1.64, 0.096, 0.31)
-  const vendor = person(room, cream, c, shops.indexOf(id) % 2 ? 0xd18a55 : 0xb56d48)
+  const vendor = person(
+    room,
+    cream,
+    c,
+    undefined,
+    appearance(
+      a.merchant,
+      id === 'fish'
+        ? 'fisher'
+        : id === 'tools'
+          ? 'mechanic'
+          : id === 'builder'
+            ? 'builder'
+            : id === 'gas'
+              ? 'delivery'
+              : 'vendor',
+    ),
+  )
   vendor.body.position.set(0, 0, -4.98)
   if (a.merchant.startsWith('Bu')) foliage(vendor.head, c, 0, 0.009, -0.107, 0.72, 0.75, 0.58)
-  else cyl(vendor.head, c, 0, 0.237, 0, 0.295, 0.114)
+
   vendor.body.traverse((o) => {
     if (o instanceof T.Mesh && !o.material.transparent && o.parent?.visible) o.castShadow = true
   })
@@ -126,12 +146,14 @@ export class Commerce {
       const root = group(scene, district[id].x, 0, threshold)
       root.rotation.y = Math.PI
       const door = facade(root, id, i)
-      const sign = label(root, 0, 1.48, 0.13, 1.18, 0.34, 'BUKA', '#126241', '#fff6d2')
+      const sign = label(root, 1.66, 0.51, 0.13, 1.31, 0.29, 'TUTUP', '#902f26', '#fff4c6')
+      door.scale.y = 0.028
       return {
         id,
         root,
         door,
         sign,
+        passage: false,
         inside: undefined as T.Group | undefined,
         box: new T.Box3().setFromObject(root),
       }
@@ -153,19 +175,27 @@ export class Commerce {
       const dx = Math.abs(root.position.x - p.x),
         dz = p.z - threshold
       const here = dx < 2.5 && dz >= 0
+      const open = isOpen(minutes, id)
+      // Only an open doorway or a player on the inside may start an exit.
+      v.passage = here || (dx < 1.1 && dz > -0.46 && (open || v.passage))
       root.visible =
         here ||
         (eye.z < threshold + 0.3 &&
-          eye.distanceToSquared(root.position) < (distance + 16) ** 2 &&
+          eye.distanceToSquared(root.position) < (distance + 49) ** 2 &&
           frustum.intersectsBox(v.box))
-      if (!root.visible) continue
+      if (!root.visible) {
+        door.scale.y = open || v.passage ? 0.028 : 1
+        continue
+      }
       this.visible++
-      const close = dx < 3 && dz > -4
-      const open = here || (close && isOpen(minutes, id))
-      v.sign.visible = isOpen(minutes, id) && !open && door.scale.y > 0.86
-      door.scale.y = T.MathUtils.damp(door.scale.y, open ? 0.028 : 1, 13, dt)
-      if (!v.inside && open) v.inside = interior(root, id)
-      if (v.inside) v.inside.visible = close || here
+      const occupied = v.passage
+      v.sign.visible = !open
+      // A closed shop still allows passage out, including at the threshold.
+      door.scale.y = open || occupied ? 0.028 : T.MathUtils.damp(door.scale.y, 1, 9, dt)
+      door.visible = door.scale.y > 0.03
+      const seeInside = here || ((open || occupied) && dz > -22 && dx < 2.55 - dz * 0.28)
+      if (!v.inside && seeInside) v.inside = interior(root, id)
+      if (v.inside) v.inside.visible = seeInside
       if (v.inside?.visible) this.active.push(id)
       if (here) {
         this.light.visible = true
