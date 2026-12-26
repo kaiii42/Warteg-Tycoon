@@ -1,3 +1,29 @@
+@media (prefers-reduced-motion: no-preference) {
+  .backdrop:has(.story) {
+    animation: morning 0.85s ease-out;
+  }
+  @keyframes morning {
+    from {
+      box-shadow: inset 0 0 0 100vmax #06170f;
+    }
+    to {
+      box-shadow: inset 0 0 0 100vmax transparent;
+    }
+  }
+}
+.letter {
+  cursor: pointer;
+  line-height: 1.5;
+}
+.letter[open] {
+  grid-column: 1/-1;
+  background: #fff9eb;
+  padding: 12px;
+  border-left: 3px solid #e4a83c;
+}
+.letter p {
+  margin: 9px 0;
+}
 body:has(.backdrop) .playing {
   visibility: hidden;
 }

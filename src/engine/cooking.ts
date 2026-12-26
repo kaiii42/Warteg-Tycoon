@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { ball, black, box, cream, cyl, gold, group, red, steel, stick, wood } from '../world/art'
-import { current, recipes, type Batch } from '../core/kitchen'
+import { steps, current, recipes, type Batch } from '../core/kitchen'
+import { serving } from './dishes'
 
 /** Station close-ups share the world scene. The simulation owns every cut and turn. */
 export class CookingView {
@@ -8,6 +9,7 @@ export class CookingView {
   private cleaver: T.Group
   private bowl: T.Group
   private wok: T.Group
+  private tray = new T.Group()
   private morsels: T.Mesh[] = []
   private steam: T.Mesh[] = []
   private stream: T.Mesh
@@ -28,6 +30,13 @@ export class CookingView {
     cyl(this.bowl, cream, 0, 0.065, 0, 0.228, 0.13, 0.61)
     cyl(this.bowl, this.liquid, 0, 0.135, 0, 0.218, 0.013)
     this.wok = group(g)
+    g.add(this.tray)
+    box(this.tray, steel, 0, 0, 0, 0.69, 0.046, 0.49)
+    for (let i = 0; i < 6; i++) {
+      const m = serving('annya')
+      m.position.set(((i % 3) - 1) * 0.209, 0.023, i < 3 ? -0.11 : 0.11)
+      this.tray.add(m)
+    }
     cyl(this.wok, 0xb65c1c, 0, 0, 0, 0.349, 0.013)
     this.stream = cyl(
       g,
@@ -61,17 +70,19 @@ export class CookingView {
     }
     const horizontal = c.aspect > 1.2
     const chop = op === 'chop',
-      fry = op === 'fry',
+      baking = ['tray', 'bake', 'shape'].includes(op),
+      fry = steps[op].at === 'stove' && !baking && op !== 'brew',
       steam = op === 'steam',
       wash = op === 'wash',
       grind = op === 'grind',
       brew = op === 'brew'
-    const hasBowl = wash || op === 'mix' || op === 'pour'
+    this.tray.visible = baking
+    const hasBowl = wash || (steps[op].at === 'prep' && !baking && !chop)
     const [x, y, z] = wash
       ? [-3.88, 1.045, -7.34]
       : steam
         ? [0.014, 1.614, -7.32]
-        : fry
+        : fry || op === 'bake'
           ? [1.627, 1.423, -7.33]
           : brew
             ? [2.457, 1.688, -7.322]
@@ -102,7 +113,7 @@ export class CookingView {
     this.wok.visible = fry
     this.bowl.visible = hasBowl
     this.stream.visible = wash
-    this.stirrer.visible = op === 'mix' || op === 'pour'
+    this.stirrer.visible = (hasBowl && !wash) || op === 'toss'
     this.stirrer.position.x = 0.057 + Math.cos(clock * 4) * 0.037
     this.stirrer.position.z = Math.sin(clock * 4) * 0.063
     this.liquid.color.setHex(wash ? 0x8edbe6 : op === 'mix' ? gold : 0xb6581a)
@@ -124,7 +135,7 @@ export class CookingView {
         .lerp(new T.Color(recipes[b.dish].color), Math.min(1, b.elapsed / 6))
         .lerp(new T.Color(0x452a19), Math.min(1, Math.max(0, (b.elapsed - 7) / 3)))
     this.morsels.forEach((m, i) => {
-      m.visible = !steam && !brew
+      m.visible = !steam && !brew && !baking
       if (!m.visible) return
       const a = i * 2.4 + (hasBowl ? clock : 0),
         r = Math.sqrt(i) * 0.047

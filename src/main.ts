@@ -18,14 +18,19 @@ import {
 } from './ui/mobile'
 import { cookingGestures, gesture } from './ui/gestures'
 import { advanced, options, presets } from './engine/quality'
-import { chapter, mark, inspect, observe, finishDay } from './core/guide'
+import { advanceStory, chapter, mark, inspect, observe, finishDay } from './core/guide'
 import { key, bindings, actions, defaults, bind, lookup, loadKeys, type Action } from './core/bindings'
 import { intro, help, journal, controls, hint, title, waypoint, promptText } from './ui/guide'
 import { book, held, inventory, kitchenPanel, kitchenAction, animateCooking } from './ui/kitchen'
 import { current, steps } from './core/kitchen'
 import { businessAction, dashboard, order, prices, servicePanel, shop } from './ui/shop'
 import { tickBusiness, totals, customer, guests, matches } from './core/business'
-import { newDay, trading } from './core/day'
+import { newDay, trading, dawn } from './core/day'
+import { doorOf, threshold, worktop, interaction } from './world/layout'
+import { district, isShop, hours, isOpen } from './core/district'
+import { neighbors, schedule } from './core/neighbors'
+import { deed } from './ui/guide'
+import { ticketDetails } from './ui/shop'
 import { mapPanel } from './ui/map'
 import { View } from './engine/view'
 import { tone, kitchenSound, suspendAudio } from './engine/sound'
@@ -125,7 +130,13 @@ function hud() {
 function target() {
   if (!state || modal()) return
   const p = state.player
-  return nearest(p, p.yaw, state.camera === 'first' ? p.pitch : Math.min(0.2, p.pitch))
+  return nearest(
+    p,
+    p.yaw,
+    state.camera === 'first' ? p.pitch : Math.min(0.2, p.pitch),
+    interaction.reach,
+    state.estate.tier,
+  )
 }
 let lastHud = ''
 function updateHUD() {
@@ -142,11 +153,18 @@ function updateHUD() {
   if (!modal()) station = active
   view.mark(active)
   const prompt = el('prompt') as HTMLButtonElement
-  const caption = active ? promptText(s, active) : ''
+  const local =
+    !active && s.player.z > 9 && s.player.z < 14
+      ? neighbors.find((_, i) => {
+          const a = schedule(i, s.minutes)
+          return a && Math.hypot(a.x - s.player.x, a.z - s.player.z) < 1.6
+        })
+      : undefined
+  const caption = active ? promptText(s, active) : local ? local.name + ' · ' + local.hello : ''
   const value = (!touch() && active ? '<kbd>' + key('use') + '</kbd>' : '') + caption
   if (prompt.innerHTML !== value) prompt.innerHTML = value
   prompt.disabled = !active
-  prompt.style.display = active ? 'flex' : 'none'
+  prompt.style.display = active || local ? 'flex' : 'none'
   const route = waypoint(s)
   el('route').style.display = route ? 'flex' : 'none'
   if (route) {
@@ -355,6 +373,16 @@ function use(selected?: Station) {
   if (!state) return
   station = selected ?? (modal() ? station : target())
   if (!station) return
+  const door = doorOf(station)
+  if (door) {
+    const p = state.player,
+      exit = p.z >= threshold
+    if (!exit && !isOpen(state.minutes, door)) return notify(t('Tutup · ', 'Closed · ') + hours(door))
+    p.x = district[door].x
+    p.z = threshold + (exit ? -1 : 1)
+    movement.reset()
+    return
+  }
   inspect(state, station)
   if (!state.visited.includes(station)) state.visited.push(station)
   const c = customer(state)
@@ -365,17 +393,20 @@ function use(selected?: Station) {
         ' · ' +
         rp(c.total) +
         '</small><h3>' +
-        order(state) +
+        ticketDetails(state) +
         '</h3><p>' +
         (matches(state)
           ? t('✓ Siap disajikan di kasir.', '✓ Ready for the till.')
           : t(
-              'Tambahkan satu porsi tiap hidangan. Gunakan − untuk mengembalikan porsi.',
-              'Add one of each dish. Use − to return a portion.',
+              'Cocokkan jumlah porsi. Gunakan − untuk mengembalikan porsi.',
+              'Match requested quantities. Use − to return a portion.',
             )) +
         '</p></div>'
       : ''
-  dialog(name(station), ticket + (servicePanel(state, station) ?? kitchenPanel(state.kitchen, station)))
+  dialog(
+    name(station),
+    ticket + (servicePanel(state, station) ?? kitchenPanel(state.kitchen, worktop(station))),
+  )
 }
 function cycle() {
   if (!state) return
@@ -603,6 +634,12 @@ async function action(id: string) {
       trainer.render(state, dialog)
       return
     }
+    if (id.startsWith('pin-')) {
+      const value = id.slice(4)
+      state.estate.pin = value === 'home' || isShop(value) ? value : ''
+      close()
+      return
+    }
     if (id === 'map') return dialog(t('Peta', 'Map'), mapPanel(state))
     if (id === 'sleep') {
       if (state.business.sales && !state.business.open && state.guide.done.includes('report'))
@@ -624,6 +661,7 @@ async function action(id: string) {
       const previous = structuredClone(state)
       const wasComplete = chapter(state) === 10
       finishDay(state)
+      advanceStory(state)
       newDay(state)
       if (!(await store(true))) {
         state = previous
@@ -641,6 +679,7 @@ async function action(id: string) {
       return
     }
     if (outcome) {
+      advanceStory(state)
       if (id === 'wash') mark(state, 'wash')
       if (id.startsWith('clear-')) mark(state, 'clear')
       if (id === 'serve') mark(state, 'serve', 'order', 'plate')
@@ -659,7 +698,7 @@ async function action(id: string) {
     if (id === 'prices') return dialog(t('Harga', 'Prices'), prices(state))
     if (outcome === 'cart' || outcome === 'prices') {
       const scroll = layer.querySelector('.panel')?.scrollTop || 0
-      if (outcome === 'cart') dialog(name('market'), shop(state))
+      if (outcome === 'cart' && isShop(station)) dialog(name(station), shop(state, false, station))
       else dialog(t('Harga', 'Prices'), prices(state))
       layer.querySelector('.panel')!.scrollTop = scroll
       return
@@ -672,11 +711,15 @@ async function action(id: string) {
       tone(884)
       return
     }
-    if (id === 'inventory') dialog(t('Persediaan', 'Inventory'), inventory(k, state.balance))
+    if (id === 'inventory')
+      dialog(
+        t('Persediaan', 'Inventory'),
+        inventory(k, state.balance) + (state.slot === 'career' ? deed() : ''),
+      )
     if (id === 'book') dialog(t('Buku resep', 'Recipe book'), book(k))
     if (id === 'perform' && k.batch) kitchenSound(k.batch)
     if (station || id === 'return') {
-      const result = kitchenAction(k, id, station ?? 'pantry')
+      const result = kitchenAction(k, id, worktop(station ?? 'pantry'))
       if (result === false)
         notify(t('Periksa stok dan ruang yang tersedia.', 'Check stock and capacity.'))
       if (result) {
@@ -687,7 +730,7 @@ async function action(id: string) {
         if (
           id.startsWith('plate-') ||
           id.startsWith('undo-') ||
-          (id === 'perform' && next && next.at === station)
+          (id === 'perform' && next && station && next.at === worktop(station))
         )
           use()
         else {
@@ -702,7 +745,10 @@ async function action(id: string) {
 document.addEventListener('click', (e) => {
   const b = (e.target as Element).closest<HTMLButtonElement>('[data-do]')
   // Suppress a compatibility click that can land on a newly opened dialog.
-  if (handledTap && e.detail) return
+  if (handledTap && e.detail) {
+    e.preventDefault()
+    return
+  }
   if (b && !b.disabled) {
     tone()
     void action(b.dataset.do!)
@@ -946,7 +992,7 @@ function frame(now: number) {
       tickBusiness(state, 1 / 60)
       state.minutes += 1 / 300
       if (state.minutes >= 1440) {
-        state.day++
+        dawn(state)
         state.minutes = 0
       }
       acc -= 1 / 60
@@ -967,10 +1013,11 @@ function frame(now: number) {
   const elapsed = (now - lastDraw) / 1000
   lastDraw = now
   view.draw(
-    layer.querySelector('.story') ? undefined : state,
+    state,
     Math.min(elapsed, 0.25),
     movement.speed,
     !!el('meter'),
+    !!layer.querySelector('.story'),
   )
   diagnostic?.update(state, elapsed)
 }

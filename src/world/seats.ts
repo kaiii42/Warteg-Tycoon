@@ -1,12 +1,17 @@
-import { fixtures } from './layout'
-export const seats = ([fixtures.table1, fixtures.table2] as const).map(([x, z]) => ({
-  type: 'stool' as const,
-  x: x - 0.054,
-  z: z + 0.945,
-  height: 0.52,
-  offset: 0.102,
-  yaw: Math.PI,
-  entry: { x: 3.04, z: z + 0.945 },
-  exit: { x: 3.04, z: z + 0.945 },
-  plate: { x: x - 0.054, z: z + 0.275, y: 0.9 },
-}))
+import { fixtures, tableAt } from './layout'
+export const seats = Array.from({ length: 20 }, (_, i) => {
+  const [x, z] = fixtures[tableAt(i)]
+  const near = i % 4 < 2,
+    offset = near ? 0.945 : -0.776
+  return {
+    type: 'stool' as const,
+    x: x - 0.054,
+    z: z + offset,
+    height: 0.52,
+    offset: 0.102,
+    yaw: near ? Math.PI : 0,
+    entry: { x: x - 0.92, z: z + offset },
+    exit: { x: x - 0.92, z: z + offset },
+    plate: { x: x - 0.054, z: z + (near ? 0.3 : -0.3), y: 0.9 },
+  }
+})

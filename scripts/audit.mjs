@@ -6,7 +6,7 @@ for (const path of readdirSync('dist', { recursive: true })) {
 }
 for (const f of files.filter((f) => f.endsWith('.js'))) {
   if (
-    /WARTEG \/ DIAGNOSTICS|trainerCommands|WARTEG DEV|dev-layout-|Mobile and Performance|Filter commands|127\.0\.0\.1|localhost/.test(
+    /WARTEG \/ DIAGNOSTICS|trainerCommands|Set restaurant tier|Refill all suppliers|Force small, large|WARTEG DEV|dev-layout-|Mobile and Performance|Filter commands|127\.0\.0\.1|localhost/.test(
       readFileSync('dist/assets/' + f, 'utf8'),
     )
   )

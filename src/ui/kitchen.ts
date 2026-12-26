@@ -1,5 +1,8 @@
 import {
   available,
+  yieldSize,
+  trayLimit,
+  requirement,
   current,
   deposit,
   dishes,
@@ -21,6 +24,7 @@ import {
 import { t, rp } from '../core/game'
 import type { Station } from '../world/layout'
 import { name } from './text'
+import { district, shops, upgrades } from '../core/district'
 
 export const act = (id: string, text: string, primary = false, disabled = false) =>
   `<button data-do="${id}" ${disabled ? 'disabled' : ''} class="${primary ? 'primary' : ''}">${text}</button>`
@@ -48,15 +52,16 @@ export function book(k: Kitchen, choose = false) {
     .map((i) => {
       const r = recipes[i],
         ok = available(k, i),
-        full = (k.trays[i]?.count ?? 0) + r.yieldCount > 24
+        full = (k.trays[i]?.count ?? 0) + yieldSize(k, i) > trayLimit(k),
+        need = requirement[i]
       const needs = ingredients
         .filter((j) => r.needs[j])
         .map(
           (j) =>
-            `<span class="${k.stock[j] < (r.needs[j] ?? 0) ? 'missing' : ''}">${itemName(j)} ${r.needs[j]}${items[j].unit}</span>`,
+            `<span class="${k.stock[j] < (r.needs[j] ?? 0) ? 'missing' : ''}">${itemName(j)} ${r.needs[j]}${items[j].unit}${k.stock[j] < (r.needs[j] ?? 0) ? ' · ' + district[shops.find((id) => district[id].goods.includes(j))!].title : ''}</span>`,
         )
         .join(' · ')
-      return `<div class="entry"><h3>${r.title} ×${r.yieldCount}</h3><p>${needs}</p><small>${r.actions.map((a) => name(steps[a].at)).join(' → ')}</small>
+      return `<div class="entry"><h3>${r.title} ×${yieldSize(k, i)}</h3><p>${need && !k.gear.includes(need) ? '<b class="missing">Toko Peralatan · ' + upgrades[need][0] + '</b><br>' : ''}${needs}</p><small>${r.actions.map((a) => t(steps[a].id, steps[a].en) + ' (' + name(steps[a].at) + ')').join(' → ')}</small>
    ${choose ? act('take-' + i, full ? t('Baki penuh', 'Tray full') : ok ? t('Ambil bahan', 'Take ingredients') : t('Stok kurang', 'Low stock'), false, full || !ok || !!k.batch || !!portions(k.plate)) : ''}</div>`
     })
     .join('')
@@ -121,7 +126,7 @@ export function kitchenPanel(k: Kitchen, at: Station) {
   const op = steps[current(b)]
   const info = '<h3>' + recipes[b.dish].title + ' · ' + quality(b.score) + '</h3>'
   if (!op && at === 'display')
-    return info + act('deposit', t('Isi baki', 'Fill tray') + ' ×' + recipes[b.dish].yieldCount, true)
+    return info + act('deposit', t('Isi baki', 'Fill tray') + ' ×' + yieldSize(k, b.dish), true)
   if (!op || at !== op.at)
     return (
       info +
@@ -143,7 +148,7 @@ export function kitchenPanel(k: Kitchen, at: Station) {
       op.temp +
       ' °C</p>' +
       meter +
-      (current(b) === 'fry'
+      (op.at === 'stove'
         ? '<label>' +
           t('Api', 'Heat') +
           `<input type="range" min="1" max="3" value="${b.heat}" id="heat"></label>`

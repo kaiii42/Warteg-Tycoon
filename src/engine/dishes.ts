@@ -6,6 +6,85 @@ import { dishes, type Dish, type Kitchen } from '../core/kitchen'
 type Factory = (g: T.Group) => void
 // All models stand on local y=0 and fit a serving zone with radius .11.
 const models: Record<Dish, Factory> = {
+  eilla(g) {
+    cyl(g, 0xad5419, 0, 0.034, 0, 0.081, 0.067, 1.14)
+    for (let j = 0; j < 52; j++) {
+      const r = 0.081 * Math.sqrt(j / 52),
+        a = j * 2.4
+      box(
+        g,
+        [0xe18a30, 0xbc6119, 0xf5aa42, green, red][j % 5],
+        Math.cos(a) * r,
+        0.073 - r * r,
+        Math.sin(a) * r,
+        0.019,
+        0.012,
+        0.009,
+      ).rotation.y = a
+    }
+    ball(g, 0xfff9db, -0.021, 0.083, 0.014, 0.118, 0.022, 0.104)
+    ball(g, 0xffa715, -0.021, 0.097, 0.014, 0.059, 0.029, 0.057)
+    for (let i = 0; i < 3; i++) cyl(g, 0x91cd53, 0.061, 0.078, i * 0.029 - 0.03, 0.023, 0.01)
+  },
+  annya(g) {
+    for (let j = 0; j < 3; j++) {
+      const x = Math.cos(j * 2.094) * 0.052,
+        z = Math.sin(j * 2.094) * 0.052
+      cyl(g, 0xc4712c, x, 0.014, z, 0.045, 0.026, 1.04, 12)
+      cyl(g, 0xe7a24d, x, 0.028, z, 0.043, 0.009, 1.06, 12)
+      for (let i = 0; i < 8; i++)
+        ball(
+          g,
+          0x4b261b,
+          x + Math.cos(i * 2.4) * 0.011 * Math.sqrt(i),
+          0.033,
+          z + Math.sin(i * 2.4) * 0.011 * Math.sqrt(i),
+          0.013,
+          0.009,
+          0.012,
+        )
+    }
+  },
+  ikan(g) {
+    ball(g, 0xbd712e, 0, 0.029, 0, 0.169, 0.054, 0.084)
+    for (const a of [-1, 1])
+      box(g, 0xc08238, -0.077, 0.025, a * 0.017, 0.038, 0.019, 0.027).rotation.y = a * 0.52
+    for (let i = -1; i <= 1; i++)
+      box(g, 0x743617, i * 0.031, 0.055, 0, 0.006, 0.005, 0.057).rotation.y = 0.35
+    ball(g, 0x392b25, 0.061, 0.05, 0.008, 0.013)
+  },
+  kangkung(g) {
+    for (let j = 0; j < 25; j++)
+      ball(
+        g,
+        j % 5 ? green : red,
+        Math.sin(j) * 0.062,
+        0.022 + j * 0.001,
+        Math.cos(j * 4) * 0.045,
+        0.026,
+        0.026,
+        0.089,
+      ).rotation.y = j
+  },
+  jeruk(g) {
+    cyl(g, 0xffab1a, 0, 0.083, 0, 0.062, 0.165, 0.76)
+    cyl(g, cream, 0, 0.168, 0, 0.061, 0.009)
+    stick(g, red, [0, 0.131, 0], [0.033, 0.23, 0], 0.004)
+  },
+  rendang(g) {
+    for (let j = 0; j < 4; j++)
+      box(
+        g,
+        j % 2 ? 0x6f3419 : 0x8d4e29,
+        ((j % 2) - 0.5) * 0.067,
+        0.031,
+        (Math.floor(j / 2) - 0.5) * 0.075,
+        0.067,
+        0.057,
+        0.074,
+        0.012,
+      )
+  },
   nasi(g) {
     cyl(g, 0xfff4d3, 0, 0.042, 0, 0.078, 0.08, 1.24)
     ball(g, 0xfffae7, 0, 0.079, 0, 0.158, 0.038, 0.158)
@@ -187,7 +266,14 @@ export class Plate {
     if (this.signature === key) return
     this.signature = key
     this.servings.clear()
-    const positions = zones(ids.length)
+    const wide = ids.length > 4
+    const positions = wide
+      ? [...zones(4), ...zones(ids.length - 4).map((v) => ({ ...v, x: v.x - 0.58 }))]
+      : zones(ids.length)
+    if (wide) {
+      cyl(this.servings, green, -0.58, 0.017, 0, 0.282, 0.034, 0.82, 24)
+      cyl(this.servings, cream, -0.58, 0.039, 0, 0.273, 0.012, 1, 24)
+    }
     ids.forEach((id, i) => {
       const m = serving(id, qualities[i]),
         p = positions[i]

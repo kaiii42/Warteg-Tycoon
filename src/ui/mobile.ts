@@ -2,7 +2,7 @@ import { preferences as prefs, t, type State } from '../core/game'
 import { current, dishes, portions } from '../core/kitchen'
 import { customer, matches } from '../core/business'
 import { icon, type Icon } from './art'
-import type { Station } from '../world/layout'
+import { tableAt, type Station } from '../world/layout'
 import { installed } from '../pwa'
 
 const coarse = matchMedia('(pointer: coarse)')
@@ -78,8 +78,8 @@ export function quickAction(s: State, station: Station | undefined, secondary: b
   if (station === 'display' && k.batch && !current(k.batch)) return 'deposit'
   if (station === 'till' && c?.stage === 'served') return 'pay'
   if (station === 'till' && c?.stage === 'waiting' && matches(s)) return 'serve'
-  if (station === 'table1' || station === 'table2') {
-    const i = station === 'table1' ? 0 : 1
+  if (station.startsWith('table')) {
+    const i = b.dirty.findIndex((v, i) => v && tableAt(i) === station)
     if (b.dirty[i] && !b.carrying && !k.batch && !portions(k.plate)) return 'clear-' + i
   }
   return 'use'

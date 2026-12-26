@@ -6,7 +6,8 @@ export function gesture(b: Batch) {
   if (action === 'fry' && b.running && b.hits === 0) return ['flip', t('Geser ke atas', 'Swipe up')]
   if (action === 'chop') return ['slice', t('Iris ke bawah atau menyamping', 'Slice down or across')]
   if (action === 'wash') return ['rinse', t('Gosok ke samping', 'Swipe sideways')]
-  if (['grind', 'mix', 'pour'].includes(action)) return ['stir', t('Aduk memutar', 'Stir in a circle')]
+  if (['grind', 'mix', 'pour', 'dough', 'chips', 'toss', 'scramble', 'spice'].includes(action))
+    return ['stir', t('Aduk memutar', 'Stir in a circle')]
 }
 export function cookingGestures(layer: HTMLElement) {
   let id = -1,

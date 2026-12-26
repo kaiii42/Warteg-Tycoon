@@ -1,15 +1,19 @@
 import { dishes, recipes, items, ingredients, portions, type Item, type Dish } from './kitchen'
 import type { State } from './game'
-import { marketOpen, trading } from './day'
+import { trading } from './day'
+import { count, meal, profiles, types, maxOrder, type Profile } from './orders'
+import { isOpen, branchCost, plans, upgrades, equipment, gear, type Gear, type Shop } from './district'
 
 type Transaction = {
   day: number
   amount: number
   reason: 'market' | 'sale' | 'adjustment'
+  receipt?: string
   food: Dish[]
 }
 type Stage = 'arriving' | 'waiting' | 'served' | 'seating' | 'eating' | 'leaving'
 export type Guest = {
+  profile?: Profile
   id: number
   stage: Stage
   elapsed: number
@@ -29,7 +33,7 @@ export function business() {
     ledger: [] as Transaction[],
     queue: [] as Guest[],
     next: 1,
-    dirty: [false, false],
+    dirty: [false, false, false, false],
     carrying: false,
     open: true,
     delay: 0,
@@ -60,22 +64,151 @@ export function totals(s: State, from = 1) {
   }
   return { revenue, cost, net: revenue - cost }
 }
-export function quote(s: State, i: Item) {
-  const variation = s.day === 1 ? 0 : ((s.day * 17 + ingredients.indexOf(i) * 23) % 17) - 8
-  return Math.round((items[i].price * (100 + variation - Math.min(5, s.business.visits))) / 100)
+export function quote(s: State, i: Item, id: Shop = 'market') {
+  // The original market's price cycle uses the legacy ingredient order starting at rice.
+  const index = ingredients.indexOf(i)
+  const base = ingredients.indexOf('rice')
+  const offset = id === 'market' && index >= base ? index - base : index
+  const variation = s.day === 1 ? 0 : ((s.day * (id === 'market' ? 17 : 19) + offset * 23) % 17) - 8
+  const shop = s.estate.suppliers[id]
+  return Math.round(
+    (items[i].price * (100 + variation - (id === 'market' ? 0 : 6) - Math.min(5, shop.visits))) / 100,
+  )
 }
-export const total = (s: State, b: Basket) =>
-  ingredients.reduce((n, i) => n + quote(s, i) * (b[i] ?? 0), 0)
-export function buy(s: State, b: Basket) {
-  if (!marketOpen(s) || !Object.keys(b).every((i) => ingredients.includes(i as Item))) return false
+export const total = (s: State, b: Basket, id: Shop = 'market') =>
+  ingredients.reduce((n, i) => n + quote(s, i, id) * (b[i] ?? 0), 0)
+export function roomFor(s: State, i: Item, id: Shop) {
+  const k = s.kitchen,
+    cold = items[i].days <= 7
+  const capacity =
+    5000 +
+    (s.estate.tier - 1) * 4000 +
+    (k.gear.includes('shelves') ? 5000 : 0) +
+    (cold && k.gear.includes('fridge') ? 10000 : 0) +
+    (cold && k.gear.includes('freezer') ? 15000 : 0)
+  return Math.max(
+    0,
+    Math.min(
+      10,
+      s.estate.suppliers[id].stock[i] ?? 0,
+      Math.floor((capacity - k.stock[i]) / items[i].pack),
+    ),
+  )
+}
+export function buy(s: State, b: Basket, id: Shop = 'market') {
+  if (!isOpen(s.minutes, id) || !Object.keys(b).every((i) => ingredients.includes(i as Item)))
+    return false
+  const a = s.estate.suppliers[id],
+    k = s.kitchen
   for (const i of ingredients) {
     const n = b[i] ?? 0
-    if (!Number.isInteger(n) || n < 0 || n > 10 || n * items[i].pack + s.kitchen.stock[i] > 50000)
-      return false
+    if (!Number.isInteger(n) || n < 0 || n > roomFor(s, i, id)) return false
   }
-  if (!transact(s, -total(s, b), 'market')) return false
-  for (const i of ingredients) s.kitchen.stock[i] += (b[i] ?? 0) * items[i].pack
+  if (!transact(s, -total(s, b, id), 'market')) return false
+  for (const i of ingredients)
+    if (b[i]) {
+      a.stock[i]! -= b[i]!
+      k.stock[i] += b[i]! * items[i].pack
+    }
+  s.business.ledger.at(-1)!.receipt = ingredients
+    .filter((i) => b[i])
+    .map((i) => items[i].id + ' ×' + b[i])
+    .join(', ')
+  a.visits++
   s.business.visits++
+  return true
+}
+export function safeSite(s: State) {
+  const b = s.business
+  return (
+    !b.open &&
+    !b.queue.length &&
+    !b.carrying &&
+    !b.dirty.some(Boolean) &&
+    !s.kitchen.batch &&
+    !portions(s.kitchen.plate)
+  )
+}
+export function rebuild(s: State, tier: number) {
+  const p = plans[tier - 1]
+  s.estate.tier = tier
+  if (tier < 5) {
+    s.estate.branch = false
+    s.estate.dispatchDay = 0
+  }
+  s.estate.limit = 0
+  s.estate.staff = Math.min(s.estate.staff, tier - 1)
+  s.kitchen.plates = p.capacity
+  s.business.dirty = Array<boolean>(p.capacity).fill(false)
+  for (const plan of plans.slice(0, tier))
+    for (const id of plan.kit) if (!s.kitchen.gear.includes(id)) s.kitchen.gear.push(id)
+}
+export function eligible(s: State) {
+  const plan = plans[s.estate.tier]
+  return (
+    !!plan &&
+    safeSite(s) &&
+    s.balance >= plan.cost &&
+    s.business.sales >= plan.sales &&
+    s.business.rating >= plan.rating
+  )
+}
+export function renovate(s: State, tier: number) {
+  if (
+    !isOpen(s.minutes, 'builder') ||
+    tier !== s.estate.tier + 1 ||
+    !eligible(s) ||
+    !transact(s, -plans[tier - 1].cost, 'market')
+  )
+    return false
+  rebuild(s, tier)
+  s.estate.suppliers.builder.visits++
+  return true
+}
+export function improve(s: State, id: Shop, key: Gear) {
+  if (
+    !isOpen(s.minutes, id) ||
+    !gear.includes(key) ||
+    s.kitchen.gear.includes(key) ||
+    s.kitchen.batch ||
+    id !== (equipment.includes(key) ? 'tools' : 'builder') ||
+    !transact(s, -upgrades[key][1], 'market')
+  )
+    return false
+  s.kitchen.gear.push(key)
+  s.estate.suppliers[id].visits++
+  return true
+}
+export const wage = 25000
+export function hire(s: State) {
+  if (s.estate.staff >= s.estate.tier - 1 || !transact(s, -wage, 'market')) return false
+  s.estate.staff++
+  return true
+}
+export function openBranch(s: State) {
+  const e = s.estate
+  if (e.tier !== 5 || e.staff !== 4 || e.branch || !transact(s, -branchCost, 'market')) return false
+  e.branch = true
+  return true
+}
+// The second outlet takes one wholesale delivery a day. Never sell food promised at the till.
+export function dispatch(s: State, id: Dish) {
+  const e = s.estate,
+    tray = s.kitchen.trays[id]
+  if (
+    !e.branch ||
+    e.dispatchDay === s.day ||
+    customer(s) ||
+    !dishes.includes(id) ||
+    !tray ||
+    tray.count < 4 ||
+    tray.quality < 60
+  )
+    return false
+  if (!transact(s, recipes[id].price * 3, 'sale', [id, id, id, id])) return false
+  tray.count -= 4
+  if (!tray.count) delete s.kitchen.trays[id]
+  e.dispatchDay = s.day
   return true
 }
 export function customer(s: State) {
@@ -88,7 +221,7 @@ export function matches(s: State) {
   return (
     !!order &&
     order.length === portions(s.kitchen.plate) &&
-    order.every((i) => s.kitchen.plate[i]?.count === 1)
+    order.every((i) => s.kitchen.plate[i]?.count === count(order, i))
   )
 }
 export function serve(s: State) {
@@ -118,7 +251,7 @@ export function pay(s: State) {
   c.elapsed = 0
   b.rating = Math.round((b.rating * b.sales + c.rating) / (b.sales + 1))
   b.sales++
-  b.delay = 5
+  b.delay = Math.max(1, 5 - s.estate.staff)
   return true
 }
 export function clearTable(s: State, table: number) {
@@ -129,7 +262,7 @@ export function clearTable(s: State, table: number) {
   return true
 }
 export function washPlate(s: State) {
-  if (!s.business.carrying || s.kitchen.plates >= 4) return false
+  if (!s.business.carrying || s.kitchen.plates >= s.business.dirty.length) return false
   s.business.carrying = false
   s.kitchen.plates++
   return true
@@ -137,26 +270,58 @@ export function washPlate(s: State) {
 function invite(s: State) {
   const k = s.kitchen,
     b = s.business
-  const table = b.dirty.findIndex((dirty, i) => !dirty && !b.queue.some((c) => c.table === i))
+  const cap = s.estate.limit || b.dirty.length
+  let table = -1
+  for (let n = 0; n < cap; n++) {
+    const i = (b.sales + n) % cap
+    if (!b.dirty[i] && !b.queue.some((c) => c.table === i)) {
+      table = i
+      break
+    }
+  }
   if (table < 0 || (!k.plates && !portions(k.plate))) return
-  const ready = (i: Dish) => k.trays[i] || k.plate[i]
-  const sides = dishes.filter((i) => i !== 'nasi' && ready(i))
-  if (!ready('nasi') || !sides.length) return
-  const order: Dish[] = ['nasi', sides[(b.next - 1) % sides.length]]
+  const tutorial = s.guide.enabled && !b.sales
+  const ready = (id: Dish) => k.trays[id] || k.plate[id]
+  const sides = dishes.filter((id) => id !== 'nasi' && ready(id))
+  let profile: Profile = types[(b.next - 1) % types.length],
+    order: Dish[]
+  if (ready('nasi') && !sides.length) return
+  if (tutorial) {
+    const side = sides.find(
+      (i) => b.prices.nasi + b.prices[i] <= 1.8 * (recipes.nasi.price + recipes[i].price),
+    )
+    if (!ready('nasi') || !side) return
+    order = ['nasi', side]
+    profile = 'pekerja'
+  } else {
+    order = meal(s, profile)
+    for (const alt of types)
+      if (!order.length) {
+        profile = alt
+        order = meal(s, alt)
+      }
+  }
+  if (!order.length) return
   const total = order.reduce((n, i) => n + b.prices[i], 0)
-  if (total > order.reduce((n, i) => n + recipes[i].price, 0) * 1.8) return
-  b.queue.push({ id: b.next++, stage: 'arriving', elapsed: 0, order, total, rating: 0, table })
+  if (total > profiles[profile].budget) profile = 'istimewa'
+  b.queue.push({ id: b.next++, stage: 'arriving', elapsed: 0, order, profile, total, rating: 0, table })
 }
 export function tickBusiness(s: State, dt: number) {
   const b = s.business
   b.delay = Math.max(0, b.delay - dt)
   for (const c of [...b.queue]) {
     c.elapsed += dt
+    if (
+      c.stage === 'served' &&
+      s.estate.staff >= 3 &&
+      (!s.guide.enabled || s.guide.done.includes('pay'))
+    )
+      pay(s)
     if (c.stage === 'arriving' && c.elapsed >= 4) {
       c.stage = 'waiting'
       c.elapsed = 0
     }
-    if (c.stage === 'waiting' && c.elapsed >= 150) {
+    if (c.stage === 'waiting' && c.elapsed >= profiles[c.profile ?? 'hemat'].patience) {
       c.stage = 'leaving'
       c.elapsed = 4
       b.delay = 5
@@ -179,7 +344,20 @@ export function tickBusiness(s: State, dt: number) {
     (b.dirty.some(Boolean) ||
       b.carrying ||
       b.queue.some((c) => c.stage === 'eating' || c.stage === 'seating'))
-  if (!learningCleanup && !b.delay && trading(s) && b.queue.length < 2 && !customer(s)) {
+  if (s.estate.staff && !learningCleanup) {
+    const i = b.dirty.findIndex((dirty, i) => dirty && !b.queue.some((c) => c.table === i))
+    if (i >= 0) {
+      b.dirty[i] = false
+      s.kitchen.plates++
+    }
+  }
+  if (
+    !learningCleanup &&
+    !b.delay &&
+    trading(s) &&
+    b.queue.length < (s.estate.limit || b.dirty.length) &&
+    !customer(s)
+  ) {
     invite(s)
     b.delay = 1
   }
@@ -200,7 +378,7 @@ export function validBusiness(s: State) {
     typeof b.carrying !== 'boolean' ||
     typeof b.open !== 'boolean' ||
     !Array.isArray(b.dirty) ||
-    b.dirty.length !== 2 ||
+    b.dirty.length !== plans[s.estate.tier - 1].capacity ||
     !b.dirty.every((v) => typeof v === 'boolean')
   )
     return false
@@ -211,6 +389,10 @@ export function validBusiness(s: State) {
         Number.isSafeInteger(v.amount) &&
         int(v.day, s.day) &&
         list(v.food) &&
+        (v.receipt === undefined ||
+          (typeof v.receipt === 'string' &&
+            /^[A-Za-z0-9 ,×]+$/.test(v.receipt) &&
+            v.receipt.length <= 800)) &&
         (v.reason === 'sale'
           ? v.amount > 0
           : v.reason === 'market'
@@ -221,24 +403,25 @@ export function validBusiness(s: State) {
     return false
   if (
     !Array.isArray(b.queue) ||
-    b.queue.length > 2 ||
+    b.queue.length > b.dirty.length ||
     new Set(b.queue.map((c) => c.table)).size !== b.queue.length ||
     new Set(b.queue.map((c) => c.id)).size !== b.queue.length ||
     b.queue.filter((c) => ['arriving', 'served', 'waiting'].includes(c.stage)).length > 1 ||
     !b.queue.every(
       (c) =>
         int(c.id) &&
-        int(c.table, 1) &&
+        int(c.table, b.dirty.length - 1) &&
         (!b.dirty[c.table] || c.stage === 'leaving') &&
         list(c.order) &&
-        c.order.length === 2 &&
+        c.order.length >= 1 &&
+        c.order.length <= maxOrder &&
+        !!c.profile &&
+        types.includes(c.profile) &&
         (c.qualities === undefined ||
           (Array.isArray(c.qualities) &&
-            c.qualities.length === 2 &&
+            c.qualities.length === c.order.length &&
             c.qualities.every((q) => int(q, 100) && q > 0))) &&
-        c.order[0] === 'nasi' &&
-        c.order[1] !== 'nasi' &&
-        int(c.total, 120000) &&
+        int(c.total, 60000 * maxOrder) &&
         c.total > 0 &&
         int(c.rating, 100) &&
         Number.isFinite(c.elapsed) &&
@@ -253,5 +436,5 @@ export function validBusiness(s: State) {
     Number(b.carrying) +
     b.dirty.filter(Boolean).length +
     b.queue.filter((c) => ['served', 'seating', 'eating'].includes(c.stage)).length
-  return plates === 4 && (!b.carrying || (!s.kitchen.batch && !portions(s.kitchen.plate)))
+  return plates === b.dirty.length && (!b.carrying || (!s.kitchen.batch && !portions(s.kitchen.plate)))
 }

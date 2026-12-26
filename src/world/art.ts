@@ -82,6 +82,19 @@ export function box(
         d,
       )
 }
+export function foliage(p: Obj, c: number, x: number, y: number, z: number, w: number, h = w, d = w) {
+  return shape(
+    p,
+    geo('leaf', () => new T.IcosahedronGeometry(0.55)),
+    c,
+    x,
+    y,
+    z,
+    w,
+    h,
+    d,
+  )
+}
 export function ball(p: Obj, c: Paint, x: number, y: number, z: number, w: number, h = w, d = w) {
   return shape(
     p,
@@ -231,6 +244,7 @@ export function batch(root: Obj) {
       o.removeFromParent()
     })
     mesh.castShadow = mesh.receiveShadow = true
+    mesh.computeBoundingSphere()
     root.add(mesh)
   }
 }

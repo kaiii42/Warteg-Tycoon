@@ -2,7 +2,7 @@ import type { View } from '../engine/view'
 import type { State } from '../core/game'
 import { solids } from '../world/layout'
 import { installed } from '../pwa'
-import { marketOpen } from '../core/day'
+import { preferences } from '../core/game'
 export function diagnostics(view: View) {
   const panel = document.createElement('pre')
   panel.style.cssText =
@@ -22,6 +22,7 @@ export function diagnostics(view: View) {
       .catch(() => (storage = 'Storage unavailable'))
   }
   document.body.append(panel)
+  let graph = ''
   let frames = 0,
     elapsed = 0
   return {
@@ -31,6 +32,7 @@ export function diagnostics(view: View) {
     update: (s: State | undefined, dt: number) => {
       const metrics = document.getElementById('metrics')
       if (panel.hidden && !metrics) return
+      graph = (graph + '▁▂▃▄▅▆▇█'[Math.min(7, Math.floor(dt * 125))]).slice(-30)
       frames++
       elapsed += dt
       if (elapsed < 0.4) return
@@ -44,8 +46,16 @@ export function diagnostics(view: View) {
           ' • ' +
           view.config.preset +
           ' • ' +
-          (s ? s.business.queue.length + Number(marketOpen(s)) : 1) +
+          ((s?.business.queue.length ?? 0) + view.pedestrians + view.commerce.active.length) +
           ' active NPCs',
+        graph + ' 8ms/div',
+        view.commerce.visible + ' shop chunks · interiors ' + (view.commerce.active.join() || '—'),
+        'Animated rigs ' +
+          (view.pedestrians + view.customersVisible + Number(view.player.body.visible)) +
+          ' • ' +
+          (preferences.graphics === 'auto' ? 'Auto ' : 'Fixed ') +
+          Math.round(view.scale * 100) +
+          '%',
         memory
           ? 'JS heap ' + Math.round(memory.usedJSHeapSize / 1048576) + ' MB'
           : 'JS heap unavailable',

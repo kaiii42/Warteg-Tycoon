@@ -1,4 +1,5 @@
 import { t } from './game'
+import type { Gear } from './district'
 import type { Station } from '../world/layout'
 
 const ingredient = (
@@ -12,6 +13,20 @@ const ingredient = (
   color: number,
 ) => ({ id, en, unit, pack, price, stock, days, color })
 export const items = {
+  shallot: ingredient('Bawang merah', 'Shallots', 'g', 100, 4500, 0, 15, 0xde7586),
+  soy: ingredient('Kecap manis', 'Sweet soy', 'ml', 250, 9800, 0, 90, 0x482214),
+  greens: ingredient('Kangkung', 'Water spinach', 'g', 300, 4500, 0, 3, 0x53ad3a),
+  tomato: ingredient('Tomat', 'Tomato', 'g', 200, 4900, 0, 5, 0xeb3e22),
+  basil: ingredient('Kemangi', 'Basil', 'g', 50, 2500, 0, 2, 0x6ead3a),
+  orange: ingredient('Jeruk', 'Orange', 'pcs', 6, 12000, 0, 7, 0xffa117),
+  beef: ingredient('Daging sapi', 'Beef', 'g', 400, 48000, 0, 2, 0xb63625),
+  fish: ingredient('Ikan', 'Fish', 'g', 500, 16000, 0, 2, 0x86adc6),
+  shrimp: ingredient('Udang', 'Shrimp', 'g', 250, 17000, 0, 2, 0xf29b75),
+  squid: ingredient('Cumi', 'Squid', 'g', 250, 14000, 0, 2, 0xc686a5),
+  flour: ingredient('Tepung', 'Flour', 'g', 500, 8000, 0, 90, 0xffefd5),
+  butter: ingredient('Mentega', 'Butter', 'g', 200, 14500, 0, 7, 0xffd257),
+  chips: ingredient('Cokelat butir', 'Chocolate chips', 'g', 100, 12000, 0, 45, 0x562c21),
+  lpg: ingredient('LPG', 'LPG', 'x', 40, 18000, 40, 999, 0x4a9753),
   rice: ingredient('Beras', 'Rice', 'g', 1000, 15000, 800, 60, 0xfffbe2),
   chicken: ingredient('Ayam', 'Chicken', 'g', 500, 19000, 400, 2, 0xe89572),
   egg: ingredient('Telur', 'Egg', 'pcs', 6, 12000, 4, 12, 0xffdda1),
@@ -34,6 +49,21 @@ function step(at: Station, id: string, en: string, hits: number, seconds = 0, te
   return { at, id, en, hits, seconds, temp }
 }
 export const steps = {
+  heatWok: step('stove', 'Panaskan wajan', 'Heat wok', 1, 2, 160),
+  oil: step('stove', 'Tuang minyak', 'Add oil', 1),
+  spice: step('stove', 'Tumis bumbu', 'Sauté aromatics', 2),
+  scramble: step('stove', 'Orak-arik telur', 'Scramble egg', 2),
+  toss: step('stove', 'Masukkan nasi & aduk', 'Add rice and stir', 3),
+  finish: step('stove', 'Tuang kecap & aduk', 'Add sweet soy and toss', 2, 4, 165),
+  measure: step('prep', 'Timbang bahan', 'Measure ingredients', 2),
+  dough: step('prep', 'Aduk adonan', 'Mix dough', 4),
+  chips: step('prep', 'Tambahkan cokelat', 'Fold in chips', 2),
+  shape: step('prep', 'Bentuk kukis', 'Shape cookies', 3),
+  tray: step('prep', 'Susun di loyang', 'Place cookies on tray', 2),
+  bake: step('stove', 'Atur oven & panggang', 'Set oven and bake', 1, 9, 175),
+  saute: step('stove', 'Tumis sambil diaduk', 'Stir-fry', 2, 5, 155),
+  squeeze: step('prep', 'Peras jeruk', 'Squeeze oranges', 3),
+  simmer: step('stove', 'Masak perlahan', 'Simmer slowly', 2, 10, 105),
   wash: step('sink', 'Cuci beras', 'Rinse rice', 3),
   steam: step('rice', 'Tambah air & masak', 'Add water & steam', 1, 5, 100),
   chop: step('prep', 'Potong & bumbui', 'Cut & season', 4),
@@ -89,8 +119,69 @@ export const recipes = {
     4000,
     0xcb6221,
   ),
+  eilla: dish(
+    'Nasi Goreng Eilla',
+    { rice: 300, egg: 3, garlic: 12, shallot: 18, soy: 25, oil: 30, chili: 12, lpg: 1 },
+    ['wash', 'steam', 'chop', 'heatWok', 'oil', 'spice', 'scramble', 'toss', 'finish'],
+    3,
+    19000,
+    0xb3591b,
+  ),
+  annya: dish(
+    'Cookies Annya',
+    { flour: 180, butter: 90, sugar: 75, egg: 1, chips: 50, lpg: 1 },
+    ['measure', 'dough', 'chips', 'shape', 'tray', 'bake'],
+    6,
+    9000,
+    0xde9238,
+  ),
+  ikan: dish(
+    'Ikan Goreng',
+    { fish: 500, garlic: 15, salt: 5, oil: 60, basil: 10, lpg: 1 },
+    ['chop', 'fry'],
+    4,
+    14000,
+    0xb3702f,
+  ),
+  kangkung: dish(
+    'Tumis Kangkung',
+    { greens: 300, tomato: 50, garlic: 10, chili: 15, oil: 15, lpg: 1 },
+    ['chop', 'saute'],
+    4,
+    6500,
+    0x548722,
+  ),
+  jeruk: dish(
+    'Es Jeruk',
+    { orange: 3, ice: 100, sugar: 24, water: 320 },
+    ['squeeze', 'pour'],
+    2,
+    7000,
+    0xffa427,
+  ),
+  rendang: dish(
+    'Rendang Sapi',
+    { beef: 400, shallot: 25, chili: 25, garlic: 14, salt: 5, oil: 28, lpg: 2 },
+    ['chop', 'grind', 'simmer'],
+    4,
+    27000,
+    0x602614,
+  ),
 }
 export type Dish = keyof typeof recipes
+export const requirement: Partial<Record<Dish, Gear>> = { eilla: 'wok', annya: 'oven', rendang: 'stove' }
+export function yieldSize(k: Kitchen, d: Dish) {
+  const a = recipes[d].actions
+  return (
+    recipes[d].yieldCount +
+    Number(
+      (k.gear.includes('cooker') && a.includes('steam')) ||
+        (k.gear.includes('fryer') && a.includes('fry')) ||
+        (k.gear.includes('stove') && a.some((i) => steps[i].at === 'stove' && i !== 'bake')),
+    )
+  )
+}
+export const trayLimit = (k: Kitchen) => (k.gear.includes('cabinet') ? 36 : 24)
 export const dishes = Object.keys(recipes) as Dish[]
 type Serving = { count: number; quality: number }
 type Food = Partial<Record<Dish, Serving>>
@@ -108,12 +199,22 @@ export type Batch = {
 export function kitchen() {
   const stock = {} as Record<Item, number>
   for (const i of ingredients) stock[i] = items[i].stock
-  return { stock, batch: null as Batch | null, trays: {} as Food, plate: {} as Food, plates: 4 }
+  return {
+    gear: [] as Gear[],
+    stock,
+    batch: null as Batch | null,
+    trays: {} as Food,
+    plate: {} as Food,
+    plates: 4,
+  }
 }
 export type Kitchen = ReturnType<typeof kitchen>
 export const current = (b: Batch) => recipes[b.dish].actions[b.index]
 export function available(k: Kitchen, id: Dish) {
-  return ingredients.every((i) => k.stock[i] >= (recipes[id].needs[i] ?? 0))
+  return (
+    (!requirement[id] || k.gear.includes(requirement[id]!)) &&
+    ingredients.every((i) => k.stock[i] >= (recipes[id].needs[i] ?? 0))
+  )
 }
 export function startBatch(k: Kitchen, id: Dish) {
   if (
@@ -121,7 +222,7 @@ export function startBatch(k: Kitchen, id: Dish) {
     k.batch ||
     !available(k, id) ||
     portions(k.plate) ||
-    (k.trays[id]?.count ?? 0) + recipes[id].yieldCount > 24
+    (k.trays[id]?.count ?? 0) + yieldSize(k, id) > trayLimit(k)
   )
     return false
   for (const i of ingredients) k.stock[i] -= recipes[id].needs[i] ?? 0
@@ -188,8 +289,8 @@ function add(food: Food, id: Dish, n: number, q: number) {
 export function deposit(k: Kitchen) {
   const b = k.batch
   if (!b || current(b)) return false
-  const n = recipes[b.dish].yieldCount
-  if ((k.trays[b.dish]?.count ?? 0) + n > 24) return false
+  const n = yieldSize(k, b.dish)
+  if ((k.trays[b.dish]?.count ?? 0) + n > trayLimit(k)) return false
   add(k.trays, b.dish, n, b.score)
   k.batch = null
   return true
@@ -203,7 +304,7 @@ export function plate(k: Kitchen, id: Dish, undo = false) {
     !f ||
     !Number.isSafeInteger(f.count) ||
     f.count <= 0 ||
-    (undo && (to[id]?.count ?? 0) >= 24) ||
+    (undo && (to[id]?.count ?? 0) >= trayLimit(k)) ||
     (!undo && ((!k.plates && !portions(k.plate)) || portions(k.plate) >= 8))
   )
     return false
@@ -232,7 +333,7 @@ export function validKitchen(k: Kitchen) {
       const f = v[i]
       return (
         f === undefined ||
-        (!!f && int(f.count, 24) && f.count > 0 && int(f.quality, 100) && f.quality > 0)
+        (!!f && int(f.count, trayLimit(k)) && f.count > 0 && int(f.quality, 100) && f.quality > 0)
       )
     })
   const b = k.batch
@@ -243,11 +344,12 @@ export function validKitchen(k: Kitchen) {
     ingredients.every((i) => int(k.stock[i])) &&
     food(k.trays) &&
     food(k.plate) &&
-    int(k.plates, 4) &&
+    int(k.plates, 20) &&
     portions(k.plate) <= 8 &&
     (b === null ||
       (!portions(k.plate) &&
         dishes.includes(b.dish) &&
+        (!requirement[b.dish] || k.gear.includes(requirement[b.dish]!)) &&
         int(b.index, recipes[b.dish].actions.length) &&
         int(b.score, 100) &&
         b.score >= 12 &&

@@ -18,6 +18,9 @@ import {
 import { decode } from '../src/save/store'
 it.each(dishes)('prepares, stores and plates %s exactly once', (dish) => {
   const k = kitchen()
+  k.gear.push('wok', 'oven')
+  if (dish === 'rendang') k.gear.push('stove')
+  for (const id of Object.keys(k.stock) as (keyof typeof k.stock)[]) k.stock[id] = 5000
   expect(startBatch(k, dish)).toBe(true)
   expect(startBatch(k, dish)).toBe(false)
   expect(deposit(k)).toBe(false)
@@ -46,7 +49,7 @@ it.each(dishes)('prepares, stores and plates %s exactly once', (dish) => {
   expect(k.plates).toBe(3)
   expect(plate(k, dish, true)).toBe(true)
   expect(k.plates).toBe(4)
-  expect(portions(k.trays)).toBe(recipes[dish].yieldCount)
+  expect(portions(k.trays)).toBe(recipes[dish].yieldCount + Number(dish === 'rendang'))
 })
 it('returns unused ingredients, rejects short stock and penalizes overheating', () => {
   const k = kitchen()

@@ -36,9 +36,10 @@ describe('restaurant', () => {
   })
   it('has a reachable interaction position for each station', () => {
     const found = new Set()
-    for (let x = -9; x < 7; x += 0.32)
-      for (let z = -7; z < 7; z += 0.32)
-        if (clear(x, z)) for (let i = 0; i < 4; i++) found.add(nearest({ x, z }, (i * Math.PI) / 2))
+    for (let x = -17.5; x < 17.2; x += 0.32)
+      for (let z = -7; z < 18; z += 0.32)
+        if (clear(x, z, 0.29, 0, 5))
+          for (let i = 0; i < 4; i++) found.add(nearest({ x, z }, (i * Math.PI) / 2, -0.14, 1.65, 5))
     for (const k of stations) expect(found.has(k), k).toBe(true)
   })
   it('round trips valid saves, rejects corrupt or impossible data', () => {

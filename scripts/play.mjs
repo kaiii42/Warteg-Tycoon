@@ -154,17 +154,40 @@ try {
         console.log('Help, key reassignment, interaction clearing and English camera settings passed')
       } else if (process.argv.includes('trainer')) {
         await key('F10')
-        await page.locator('#trainer summary').click()
+        await page.locator('#trainer summary').first().click()
         await page.locator('#metrics').filter({ hasText: 'triangles' }).waitFor()
         await click('dev-layout-mobile')
         assert.equal(await page.locator('body').getAttribute('data-layout'), 'mobile')
         await key('F10')
         assert.ok(await page.locator('#stick').isVisible())
         await key('F10')
-        await page.locator('#trainer summary').click()
+        await page.locator('#trainer summary').first().click()
         await click('dev-layout-desktop')
         assert.equal(await page.locator('body').getAttribute('data-layout'), 'desktop')
         await click('dev-add')
+        for (const [index, vendor] of [
+          'Pak Budi',
+          'Pak Rahmat',
+          'Bu Ratna',
+          'Bu Sari',
+          'Pak Hendra',
+          'Pak Joko',
+          'Pak Agus',
+        ].entries()) {
+          await page.locator('#dev-warp').fill(String(index + 1))
+          await click('dev-warp')
+          await key('F10')
+          await page.waitForTimeout(220)
+          await key('e')
+          assert.ok((await page.locator('.panel').innerText()).includes(vendor), vendor)
+          if (index === 4) await snap('equipment')
+          if (index === 5) {
+            await snap('renovation')
+            assert.equal(await button('renovate-2').isEnabled(), false)
+          }
+          await key('Escape')
+          await key('F10')
+        }
         await click('dev-meal')
         await key('F10')
         await page.waitForTimeout(350)

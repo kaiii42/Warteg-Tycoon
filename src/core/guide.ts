@@ -2,7 +2,7 @@ import type { State } from './game'
 import { current, steps, portions, recipes, dishes, available } from './kitchen'
 import { customer, matches, totals } from './business'
 import { marketOpen, trading } from './day'
-import type { Station } from '../world/layout'
+import { tableAt, type Station } from '../world/layout'
 
 export const missions = [
   ['move', 'look', 'use'],
@@ -47,12 +47,37 @@ export function chapter(s: State) {
 }
 export function inspect(s: State, id: Station) {
   mark(s, 'use')
-  if (id === 'table1' || id === 'table2') mark(s, 'dining')
+  if (id.startsWith('table')) mark(s, 'dining')
   if (id === 'rice' || id === 'stove') mark(s, 'kitchen')
   if (id === 'display' || id === 'pantry') mark(s, id)
   if (id === 'market' && marketOpen(s)) mark(s, 'market')
 }
+export function advanceStory(s: State) {
+  if (s.slot === 'sandbox') return
+  const b = s.business,
+    e = s.estate
+  if (e.chapter === 1 && b.sales > 0) e.chapter++
+  if (
+    e.chapter === 2 &&
+    e.tier >= 2 &&
+    b.rating >= 45 &&
+    s.guide.bestProfit > 0 &&
+    Object.values(e.suppliers).filter((v) => v.visits).length >= 2 &&
+    new Set(b.ledger.flatMap((v) => v.food)).size >= 3
+  )
+    e.chapter++
+  if (e.chapter === 3 && e.tier >= 3 && e.staff && b.rating >= 55 && s.kitchen.gear.includes('oven'))
+    e.chapter++
+  if (
+    e.chapter === 4 &&
+    e.tier >= 4 &&
+    b.rating >= 65 &&
+    ['eilla', 'annya'].every((id) => b.ledger.some((v) => v.food.some((i) => i === id)))
+  )
+    e.chapter++
+}
 export function observe(s: State) {
+  if (s.estate.chapter === 1 && s.business.sales) advanceStory(s)
   if (!s.guide.enabled || !nextTask(s)) return
   const { player: p, business: b, kitchen: k } = s
   if (p.z > 0.32) mark(s, 'outside')
@@ -74,7 +99,7 @@ export function finishDay(s: State) {
     !s.business.open &&
     !s.business.dirty.some(Boolean) &&
     !s.business.carrying &&
-    s.kitchen.plates === 4
+    s.kitchen.plates === s.business.dirty.length
   )
     mark(s, 'tomorrow')
 }
@@ -88,7 +113,7 @@ export function destination(s: State): Station | undefined {
   if (matches(s) || c?.stage === 'served') return 'till'
   if (c && c.stage === 'waiting') return 'display'
   if (portions(k.plate)) return 'display'
-  if (b.dirty.some(Boolean)) return b.dirty[0] ? 'table1' : 'table2'
+  if (b.dirty.some(Boolean)) return tableAt(b.dirty.indexOf(true))
   if (!s.guide.enabled || !task) return
   switch (task) {
     case 'use':
@@ -123,6 +148,10 @@ export function viableMenu(s: State) {
   const b = s.business,
     k = s.kitchen
   const sides = dishes.filter((i) => i !== 'nasi' && (k.trays[i] || k.plate[i]))
-  const side = sides[(b.next - 1) % sides.length]
-  return !side || b.prices.nasi + b.prices[side] <= 1.8 * (recipes.nasi.price + recipes[side].price)
+  return (
+    !sides.length ||
+    sides.some(
+      (side) => b.prices.nasi + b.prices[side] <= 1.8 * (recipes.nasi.price + recipes[side].price),
+    )
+  )
 }

@@ -8,6 +8,9 @@ import { batch, box, group, green, cream, cyl } from '../world/art'
 import { animate, person } from '../world/rig'
 import { portions } from '../core/kitchen'
 import { warteg } from '../world/warteg'
+import { Commerce } from '../world/commerce'
+import { nearby } from '../world/layout'
+import { neighbors, schedule } from '../core/neighbors'
 import { street } from '../world/street'
 import { clear, fixtures, stations, type Station, nearest, interaction } from '../world/layout'
 import { preferences as prefs, type State } from '../core/game'
@@ -35,6 +38,61 @@ export class View {
   private dest = new T.Vector3()
   private focus = new T.Vector3()
   private street = group(this.scene)
+  private building = group(this.scene)
+  private signature = '1:'
+  commerce = new Commerce(this.scene)
+  private locals = neighbors.map((n) => {
+    const rig = person(this.scene, n.color, 0x45495b)
+    // Static facial features move together. Batch them at the head joint.
+    rig.head.traverse((o) => {
+      if (o instanceof T.Mesh) o.castShadow = true
+    })
+    batch(rig.head)
+    rig.head.traverse((o) => (o.castShadow = false))
+    return { rig, last: -1 }
+  })
+  pedestrians = 0
+  scale = 1
+  private seconds = 0
+  private samples = 0
+  private storyTime = 0
+  private remodel(s?: State) {
+    const tier = s?.estate.tier ?? 1,
+      kit = s?.kitchen.gear ?? [],
+      sig = tier + ':' + kit.join()
+    if (this.signature === sig) return
+    this.signature = sig
+    this.building.traverse((o) => {
+      if (o instanceof T.InstancedMesh) o.dispose()
+      if (o instanceof T.Mesh && o.material.map && o.material.map.image.width !== 128) {
+        this.textures.delete(o.material.map)
+        o.material.map.dispose()
+        o.material.dispose()
+      }
+    })
+    this.building.clear()
+    warteg(this.building, tier, kit)
+    batch(this.building)
+    this.opening.max.x = 5 + (tier - 1) * 3
+    this.sun.shadow.needsUpdate = true
+  }
+  private adapt(dt: number) {
+    const q = this.config
+    if (prefs.graphics !== 'auto' || dt <= 0 || dt >= 0.23) return
+    this.seconds += dt
+    this.samples++
+    if (this.seconds < 2) return
+    const ratio = this.samples / (this.seconds * (q.fps > 0 ? q.fps : 60))
+    this.seconds = this.samples = 0
+    const scale = Math.min(
+      1,
+      Math.max(0.7, this.scale + (ratio < 0.85 ? -0.05 : ratio > 0.98 ? 0.025 : 0)),
+    )
+    if (scale !== this.scale) {
+      this.scale = scale
+      this.renderer.setPixelRatio(((Math.min(devicePixelRatio, q.dpr) * q.scale) / 100) * scale)
+    }
+  }
   private frustum = new T.Frustum()
   private clip = new T.Matrix4()
   private opening = new T.Box3(new T.Vector3(-5, -0.2, -0.1), new T.Vector3(5, 3.7, 0.2))
@@ -45,6 +103,9 @@ export class View {
   private clock = 0
   private cut = true
   zoom = 1
+  get customersVisible() {
+    return this.customers.visible
+  }
   get canvas() {
     return this.renderer.domElement
   }
@@ -54,7 +115,7 @@ export class View {
     this.highlight.visible = false
     scene.background = new T.Color(0x87d9f4)
     scene.fog = new T.FogExp2(0xfff0d3, 0.019)
-    const staticWorld = group(scene)
+    const staticWorld = this.building
     street(this.street, this.detail)
     batch(this.street)
     for (const layer of Object.values(this.detail)) {
@@ -98,6 +159,8 @@ export class View {
   }
   configure() {
     const q = (this.config = quality())
+    this.scale = 1
+    this.seconds = this.samples = 0
     this.renderer.setPixelRatio((Math.min(devicePixelRatio, q.dpr) * q.scale) / 100)
     this.renderer.shadowMap.enabled = !!q.shadows
     const shadow = this.sun.shadow
@@ -132,7 +195,7 @@ export class View {
     this.highlight.visible = !!key
     if (!key) return
     const [x, z, w, d, h] = fixtures[key]
-    const table = key === 'table1' || key === 'table2'
+    const table = key.startsWith('table')
     const level = table
       ? 0.903
       : key === 'display'
@@ -148,16 +211,23 @@ export class View {
       new T.Vector2((2 * x) / innerWidth - 1, 1 - (2 * y) / innerHeight),
       this.camera,
     )
-    const target = this.ray.intersectObjects(this.targets, false)[0]
+    const keys = nearby(s.player)
+    const target = this.ray.intersectObjects(
+      this.targets.filter((m) => keys.includes(m.name as Station)),
+      false,
+    )[0]
     if (!target) return
     const key = target.object.name as Station,
       p = s.player
     const dx = target.point.x - p.x,
       dz = target.point.z - p.z
     if (Math.hypot(dx, dz) > interaction.reach + 0.02) return
-    if (nearest(p, Math.atan2(-dx, -dz)) === key) return key
+    if (nearest(p, Math.atan2(-dx, -dz), -0.14, interaction.reach, s.estate.tier) === key) return key
   }
-  draw(s: State | undefined, dt: number, speed = 0, cooking = false) {
+  draw(s: State | undefined, dt: number, speed = 0, cooking = false, story = false) {
+    this.remodel(s)
+    if (s && !story) this.adapt(dt)
+    this.storyTime = story ? this.storyTime + dt : 0
     const { camera: c, player: a } = this
     this.clock += dt
     this.fan.rotation.y = this.clock * 3
@@ -199,7 +269,8 @@ export class View {
       while (distance + 0.076 < range) {
         this.dest.copy(this.focus).addScaledVector(dir, -(distance + 0.076))
         if (
-          !clear(this.dest.x, this.dest.z, 0.13, this.dest.y - 0.172) ||
+          !clear(this.dest.x, this.dest.z, 0.13, this.dest.y - 0.172, s.estate.tier) ||
+          (this.dest.z >= 13.05 && this.dest.y > 2.36) ||
           this.dest.y < 0.29 ||
           (this.dest.z < 0.2 && this.dest.y > 3.344) ||
           (this.dest.z >= 0.2 && this.dest.z <= 2.27 && this.dest.y > 2.55)
@@ -216,6 +287,22 @@ export class View {
       c.fov = first ? prefs.fov : overhead ? 83 : 67
       this.cut = false
     }
+    if (story && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const n = this.storyTime
+      c.fov = 62
+      if (n < 6) {
+        c.position.set(2.25 - n * 0.57, 2.85 - n * 0.11, 10.67 - n * 0.47)
+        c.lookAt(-1.8, 2.17, 0)
+        a.body.visible = true
+        a.body.position.set(2.52, 0, 5 - Math.min(4, n * 0.9))
+        a.body.rotation.y = Math.PI
+        animate(a, n, { stride: n < 4.45 ? 0.7 : 0 })
+      } else {
+        a.body.visible = false
+        c.position.set(2.67, 1.78, -0.74 - Math.min(n - 6, 6) * 0.26)
+        c.lookAt(3.85 - Math.min(6, n - 6) * 0.88, 1.39, -5.41)
+      }
+    }
     if (cooking) {
       a.body.visible = false
       this.cut = true
@@ -230,6 +317,40 @@ export class View {
       this.clip.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse),
     )
     this.street.visible = c.position.z > -0.25 || this.frustum.intersectsBox(this.opening)
+    const eye = c.position
+    const inStore = eye.z > 14.8 && Math.cos(s?.player.yaw ?? 0) < -0.65
+    this.building.visible = !inStore
+    if (inStore) this.street.visible = false
+    this.commerce.update(
+      eye,
+      s?.player ?? eye,
+      s?.minutes ?? 480,
+      this.frustum,
+      dt,
+      this.config.distance,
+    )
+    this.pedestrians = 0
+    for (const [i, v] of this.locals.entries()) {
+      const actor = v.rig.body
+      if (!s || eye.z < 1 || eye.z > 14.5) {
+        actor.visible = false
+        continue
+      }
+      const pos = schedule(i, s.minutes)
+      if (!pos || Math.hypot(pos.x - eye.x, pos.z - eye.z) > Math.min(9, this.config.distance)) {
+        actor.visible = false
+        continue
+      }
+      actor.position.set(pos.x, 0, pos.z)
+      actor.visible = this.frustum.containsPoint(this.focus.set(pos.x, 1, pos.z))
+      if (!actor.visible) continue
+      this.pedestrians++
+      actor.rotation.y = pos.yaw
+      if (this.clock - v.last > 1 / this.config.animation) {
+        animate(v.rig, this.clock + i, { stride: 0.42 })
+        v.last = this.clock
+      }
+    }
     this.renderer.render(this.scene, c)
   }
 }

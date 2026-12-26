@@ -13,8 +13,10 @@ export async function touchSmoke(browser, url, errors) {
     page
       .locator('[data-do="' + id + '"]')
       .first()
-      .tap({ timeout: 5000 })
+      .tap({ timeout: 12000 })
   await page.goto(url)
+  await page.locator('[data-do="career"]').first().waitFor()
+  await page.locator('#splash').waitFor({ state: 'detached' })
   await tap('career')
   await tap('begin')
   const stick = await page.locator('#stick').boundingBox()

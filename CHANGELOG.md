@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.0
+
+**WARTEG TYCOON | Made by Developer Jae**
+
+- Return to Warteg Jae and follow five chapters with Kakek’s letter and a skippable introduction.
+- Walk across Jl. Melati to seven suppliers. The original starter basket still costs Rp34,000 on day one.
+- Cook Nasi Goreng Eilla, Cookies Annya, Ikan Goreng, Tumis Kangkung, Es Jeruk and Rendang Sapi.
+- Serve profile-based orders of one to seven portions. Checkout validates repeats and preserves each quoted price.
+- Renovate the building, improve individual fixtures, hire staff and supply a second outlet.
+- Schema 5 migrates prior saves. Fixed touch taps leaking into the next dialog. Added storefront culling, adaptive Auto resolution and development diagnostics.
+
 ## 0.3.1
 
 **WARTEG TYCOON | Made by Developer Jae**

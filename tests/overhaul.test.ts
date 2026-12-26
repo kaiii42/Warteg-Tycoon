@@ -175,6 +175,8 @@ describe('context and guidance', () => {
     expect(contents(s.kitchen.plate)).toEqual(['nasi', 'ayam'])
     expect(execute(s, 'diner', 1)).toBe(true)
     expect(execute(s, 'diner', 2)).toBe(true)
+    // One of the four settings is already in the player's hands.
+    expect(execute(s, 'diner', 1)).toBe(true)
     expect(execute(s, 'diner', 1)).toBe(false)
     expect(validBusiness(s)).toBe(true)
     s.business.queue[1].table = 0

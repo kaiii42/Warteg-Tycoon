@@ -5,7 +5,8 @@ import { actions, key, type Action } from '../core/bindings'
 import { customer, matches, totals } from '../core/business'
 import { current, portions, steps } from '../core/kitchen'
 import { marketOpen, trading } from '../core/day'
-import { fixtures, type Station } from '../world/layout'
+import { fixtures, tableAt, doorOf, threshold, type Station } from '../world/layout'
+import { district, hours, isShop, isOpen, shops } from '../core/district'
 import { act, line } from './kitchen'
 import { objective } from './shop'
 import { name } from './text'
@@ -42,8 +43,8 @@ const instructions: Record<Task, [string, string]> = {
   ],
   outside: ['Keluar lewat pintu di samping kasir.', 'Walk out through the opening beside the till.'],
   market: [
-    'Belok kanan melewati motor. Temui penjual di pasar.',
-    'Turn right past the scooter. Talk to the market vendor.',
+    'Seberangi jalan, masuk Pasar Melati, lalu temui Bu Sari di kasir.',
+    'Cross the street, enter Pasar Melati and talk to Bu Sari at the counter.',
   ],
   buy: ['Beli satu bungkus beras untuk stok besok.', 'Buy a pack of rice for tomorrow.'],
   return: [
@@ -128,12 +129,66 @@ function command(task: Task, touch: boolean) {
       return key('use')
   }
 }
+export const letter = `<details class="letter"><summary>✉ Surat Kakek</summary><p>Untuk cucuku tersayang,</p><p>Jika kamu membaca surat ini, mungkin Kakek sudah tidak bisa lagi menemanimu.</p><p>Warung kecil ini memang tidak banyak artinya bagi sebagian orang. Namun, dari tempat inilah Kakek membesarkan keluarga kita.</p><p>Kakek mewariskan tanah, bangunan, dan sedikit tabungan untukmu. Kakek tidak meminta kamu menjadi kaya. Kakek hanya berharap tempat ini tetap hidup dan menjadi tempat orang-orang menemukan kehangatan melalui sepiring makanan.</p><p>Rawatlah warung ini dengan caramu sendiri.</p><p>Dengan kasih,<br>Kakek.</p></details>`
+export const deed = () =>
+  '<p>▤ Warteg Jae · ' +
+  t(
+    'Surat warisan tanah & warung (kenang-kenangan fiktif)',
+    'Inherited land and restaurant deed (fictional keepsake)',
+  ) +
+  '</p>'
+function legacy(s: State) {
+  const chapters = [
+    'Warisan Terakhir Kakek',
+    'Harapan Baru',
+    'Warteg Kebanggaan Warga',
+    'Dari Warteg Menjadi Rumah Makan',
+    'Melanjutkan Warisan',
+  ]
+  const goals = [
+    t('Layani pelanggan pertama.', 'Serve your first guest.'),
+    t(
+      'Akhiri hari dengan laba, belanja di 2 toko, jual 3 hidangan berbeda dan renovasi ke tingkat 2.',
+      'Finish a profitable day, shop at two stores, sell three distinct dishes and reach tier 2.',
+    ),
+    t(
+      'Rekrut staf lewat laporan, capai kepuasan 55 dan tingkat 3.',
+      'Hire staff from the dashboard, reach 55 satisfaction and tier 3.',
+    ),
+    t(
+      'Jual Nasi Goreng Eilla dan Cookies Annya. Capai tingkat 4 dan kepuasan 65.',
+      'Sell both signature dishes. Reach tier 4 and 65 satisfaction.',
+    ),
+    s.estate.tier === 5 && s.guide.bestProfit >= 100000
+      ? t('Warisan Kakek berlanjut!', 'The family legacy lives on!')
+      : t('Capai tingkat 5 dan laba harian Rp100.000.', 'Reach tier 5 and Rp100,000 daily profit.'),
+  ]
+  const i = s.estate.chapter - 1
+  return (
+    '<h3>' +
+    s.estate.chapter +
+    ' · ' +
+    chapters[i] +
+    '</h3><p>' +
+    goals[i] +
+    '</p>' +
+    letter +
+    deed() +
+    '<p>' +
+    t(
+      'Temui Pak Hendra untuk peralatan. Tutup warteg lewat laporan, bereskan meja, lalu temui Pak Joko untuk renovasi.',
+      'See Pak Hendra for equipment. Close from the dashboard, clear all tables and visit Pak Joko for renovations.',
+    ) +
+    '</p>'
+  )
+}
 export function intro(s: State, touch: boolean) {
-  return `<div class="story"><div class="chapter"><img src="./bowl.svg" alt="">${t('Bab 1', 'Chapter 1')} · Warteg Melati</div>
- <h1>${t('Awal Sebuah Perjalanan', 'A New Beginning')}</h1><em>${brand.tagline}</em>
- <p>${t('Hari ini kamu membuka warteg kecil di lingkungan Melati. Dapur sederhana, empat kursi, dan modal', 'Today you open a small warteg in Melati. You have a simple kitchen, four seats and')} <strong>${rp(s.balance)}</strong>${t(' jadi awal usahamu.', ' in starting capital.')}</p>
+  return `<div class="story"><div class="chapter"><img src="./bowl.svg" alt="">${t('Bab 1', 'Chapter 1')} · Warteg Jae</div>
+ <h1>Warisan Terakhir Kakek</h1><em>${brand.tagline}</em>
+ <p>${t('Setelah Kakek meninggal, kamu pulang ke Melati. Ia mewariskan tanah, warteg tua dengan empat kursi, peralatan dapur dan tabungan', 'After Grandpa passed away, you came home to Melati. He left you the land, a four-seat warteg, kitchen equipment and')} <strong>${rp(s.balance)}</strong>.</p>
+ ${letter}
  <div class="today">${icon('book')}<div><strong>${t('Misi hari ini', 'Today’s mission')}</strong><p>${t('Belanja, masak nasi dan lauk, layani pelanggan pertama, lalu hitung laba.', 'Shop for supplies, cook rice and a side, serve your first guest and check your profit.')}</p></div></div>
- <p>${t('Impianmu? Memperbesar dapur, punya tim sendiri dan membuka cabang.', 'Your dream is a bigger kitchen, your own team and new branches.')}</p>
+ <p>“Rawatlah warung ini dengan caramu sendiri.” — Kakek</p>
  <small>${touch ? t('Ketuk kartu misi untuk jurnal dan bantuan kontrol.', 'Tap your mission for the journal and controls.') : key('journal') + ' · ' + t('Jurnal', 'Journal') + '　' + key('help') + ' · ' + t('Bantuan & kontrol', 'Help & controls')}</small></div>
  ${act('begin', t('Mulai hari pertama', 'Start your first day'), true)}
  ${act('skip', t('Lewati & main bebas', 'Skip and play freely'))}`
@@ -144,7 +199,7 @@ export function hint(s: State, touch: boolean) {
     b = s.business,
     c = customer(s)
   if (!s.guide.enabled || !task) {
-    if (c?.stage === 'waiting' && !matches(s) && portions(k.plate) >= 2)
+    if (c?.stage === 'waiting' && !matches(s) && portions(k.plate) >= c.order.length)
       return t('Koreksi porsi di etalase dengan −.', 'Correct portions at the display with −.')
     return objective(s)
   }
@@ -191,10 +246,17 @@ export function hint(s: State, touch: boolean) {
 export function waypoint(s: State) {
   const task = nextTask(s),
     p = s.player,
-    dest = destination(s)
-  if (!s.guide.enabled || !task) return
+    pin = s.estate.pin,
+    dest = isShop(pin) ? pin : pin === 'home' ? 'till' : destination(s)
+  if (!pin && (!s.guide.enabled || !task)) return
+  const inside = shops.find((id) => p.z > threshold && Math.abs(p.x - district[id].x) < 2.5)
+  if (inside && dest !== inside)
+    return {
+      label: t('Keluar', 'Exit'),
+      angle: Math.atan2(district[inside].x - p.x, p.z - 13.57) + p.yaw,
+    }
   const outdoor = p.z > 0
-  const leave = task === 'outside' || dest === 'market'
+  const leave = (!pin && task === 'outside') || isShop(dest)
   let x = 2.57,
     z = leave ? 1.9 : -1.4,
     label = t('Pintu', 'Door')
@@ -209,9 +271,12 @@ export function waypoint(s: State) {
   } else if (dest) {
     ;[x, z] = fixtures[dest]
     label = name(dest)
-    if (dest === 'market' && p.x > -5.65) {
-      x = p.z < 3.4 ? p.x : -6.01
-      z = 4
+    if (isShop(dest) && !inside) {
+      if (p.z < 4) {
+        x = p.x
+        z = 5
+      } else if (Math.abs(x - p.x) > 0.56) z = 12.25
+      else z = 15.86
     } else if (p.z < -4.26 && z > -3 && p.x < -0.38) {
       x = 0.34
       z = -5.24
@@ -247,7 +312,8 @@ export function journal(s: State, touch: boolean) {
     `<div id="journal"><h3>${title(n)}</h3><p>${hint(s, touch)}</p></div>` +
     `<div class="shortcuts">${act('map', t('Peta', 'Map'))}${act('dashboard', t('Laporan', 'Business'))}${act('controls', t('Kontrol', 'Controls'))}</div>` +
     (s.slot !== 'sandbox'
-      ? progress +
+      ? legacy(s) +
+        progress +
         (n === 10
           ? '<h3>' + title(n) + '</h3>' + goals
           : act(
@@ -326,6 +392,18 @@ export function controls(touch: boolean) {
   )
 }
 export function promptText(s: State, station: Station) {
+  const door = doorOf(station)
+  if (door)
+    return (
+      (s.player.z > threshold
+        ? t('Keluar', 'Exit')
+        : isOpen(s.minutes, door)
+          ? t('Masuk', 'Enter')
+          : t('Tutup', 'Closed') + ' ' + hours(door)) +
+      ' · ' +
+      name(door)
+    )
+  if (isShop(station)) return district[station].merchant + ' · ' + name(station)
   const b = s.business,
     k = s.kitchen
   if (station === 'display' && !b.carrying) {
@@ -336,8 +414,7 @@ export function promptText(s: State, station: Station) {
   if (station === 'till' && customer(s)?.stage === 'served') return t('Terima uang', 'Collect payment')
   if (station === 'till' && matches(s)) return t('Sajikan', 'Serve')
   if (
-    (station === 'table1' || station === 'table2') &&
-    b.dirty[station === 'table1' ? 0 : 1] &&
+    b.dirty.some((v, i) => v && tableAt(i) === station) &&
     !k.batch &&
     !b.carrying &&
     !portions(k.plate)

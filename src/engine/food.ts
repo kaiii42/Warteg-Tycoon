@@ -1,22 +1,32 @@
 import * as T from 'three'
 import { batch, board, box, cream, cyl, group, steel } from '../world/art'
-import { current, dishes, items, ingredients, recipes, type Dish, type Kitchen } from '../core/kitchen'
+import {
+  current,
+  yieldSize,
+  dishes,
+  items,
+  ingredients,
+  recipes,
+  type Dish,
+  type Kitchen,
+} from '../core/kitchen'
 import { contents, model, Plate } from './dishes'
 import type { Rig } from '../world/rig'
 
 const material = new T.MeshLambertMaterial({ vertexColors: true })
 function cabinet(scene: T.Scene, id: Dish, i: number) {
-  const x = -4.322 + i * 0.85
+  const x = -4.322 + (i % 6) * 0.85,
+    dy = i >= 6 ? 0.399 : 0
   const portions = new T.InstancedMesh(model(id), material, 6)
   scene.add(portions)
   const mat = new T.Matrix4()
   for (let j = 0; j < 6; j++) {
     mat.makeRotationY(j * 0.71).scale(new T.Vector3(0.97, 0.97, 0.97))
-    mat.setPosition(x + ((j % 3) - 1) * 0.211, 1.026, -0.59 + (j < 3 ? 0.109 : -0.101))
+    mat.setPosition(x + ((j % 3) - 1) * 0.211, 1.026 + dy, -0.59 + (j < 3 ? 0.109 : -0.101))
     portions.setMatrixAt(j, mat)
   }
   portions.computeBoundingSphere()
-  const ticket = board(scene, x, 1.407, -0.35, 0.76, 0.152, () => {}, 256)
+  const ticket = board(scene, x, 1.332 + dy, -0.35, 0.76, 0.152, () => {}, 256)
   ticket.rotation.y = Math.PI
   const tex = (ticket.material as T.MeshBasicMaterial).map!
   const canvas = tex.image as HTMLCanvasElement
@@ -52,9 +62,10 @@ export class FoodView {
   constructor(scene: T.Scene) {
     const shelves = group(scene)
     this.trays = dishes.map((id, i) => {
-      const x = -4.322 + i * 0.85
-      box(shelves, steel, x, 0.985, -0.59, 0.754, 0.072, 0.55, 0.032)
-      box(shelves, 0x768687, x, 1.022, -0.59, 0.703, 0.008, 0.496)
+      const x = -4.322 + (i % 6) * 0.85,
+        dy = i >= 6 ? 0.399 : 0
+      box(shelves, steel, x, 0.985 + dy, -0.59, 0.754, 0.072, 0.55, 0.032)
+      box(shelves, 0x768687, x, 1.022 + dy, -0.59, 0.703, 0.008, 0.496)
       return cabinet(scene, id, i)
     })
     batch(shelves)
@@ -102,10 +113,7 @@ export class FoodView {
       })
       hand.add(this.kit)
     } else if (b)
-      this.hand.set(
-        Array(recipes[b.dish].yieldCount).fill(b.dish),
-        Array(recipes[b.dish].yieldCount).fill(b.score),
-      )
+      this.hand.set(Array(yieldSize(k, b.dish)).fill(b.dish), Array(yieldSize(k, b.dish)).fill(b.score))
     else
       this.hand.set(
         ids,

@@ -8,21 +8,31 @@ import { seats } from '../world/seats'
 import { Plate, serving } from './dishes'
 
 export class Customers {
-  private models
-  constructor(scene: T.Scene) {
-    this.models = seats.map((seat, i) => {
-      const a = person(scene, i ? green : red, i ? 0x433754 : 0x3e5783)
-      const meal = new Plate(),
-        cup = serving('teh')
-      meal.root.scale.setScalar(0.786)
-      scene.add(meal.root)
-      a.limbs[0].hand.add(cup)
-      cup.position.set(0, -0.075, 0.022)
-      cup.scale.setScalar(0.92)
-      return { a, meal, cup, seat, last: -1, phase: '' }
-    })
+  private models = new Map<number, ReturnType<Customers['make']>>()
+  constructor(private scene: T.Scene) {}
+  private make(i: number) {
+    const scene = this.scene,
+      seat = seats[i]
+    const a = person(scene, i % 2 ? green : red, i % 3 ? 0x433754 : 0x3e5783)
+    const meal = new Plate(),
+      cup = serving('teh')
+    meal.root.scale.setScalar(0.786)
+    scene.add(meal.root)
+    a.limbs[0].hand.add(cup)
+    cup.position.set(0, -0.075, 0.022)
+    cup.scale.setScalar(0.92)
+    return { a, meal, cup, seat, last: -1, phase: '' }
+  }
+  get visible() {
+    let n = 0
+    for (const v of this.models.values()) if (v.a.body.visible) n++
+    return n
   }
   update(s: State | undefined, eye: T.Vector3, q: Quality) {
+    if (s)
+      for (let i = 0; i < s.business.dirty.length; i++)
+        if (!this.models.has(i) && (s.business.dirty[i] || s.business.queue.some((c) => c.table === i)))
+          this.models.set(i, this.make(i))
     this.models.forEach((model, i) => {
       const { a, meal, cup, seat } = model
       const c = s?.business.queue.find((c) => c.table === i)
@@ -31,6 +41,11 @@ export class Customers {
         carry = c?.stage === 'served' || (c?.stage === 'seating' && c.elapsed < 3.16)
       const drink = dining && c.order.includes('teh') && c.elapsed > 4
       const root = meal.root
+      if (eye.z > 13.8 || (!c && !dirty)) {
+        a.body.visible = root.visible = false
+        model.phase = ''
+        return
+      }
       root.visible = !!(dirty || dining || carry || c?.stage === 'seating')
       if (root.visible) {
         const target = carry ? a.mount : a.body.parent!

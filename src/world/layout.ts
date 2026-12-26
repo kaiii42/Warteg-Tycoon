@@ -1,4 +1,30 @@
+import { district, isOpen, isShop, shops, type Shop } from '../core/district'
 export type Point = { x: number; z: number }
+export type Table = `table${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10}`
+type Door = `door-${Shop}`
+type Bounds = readonly [number, number, number, number, number]
+export const tables = Array.from({ length: 10 }, (_, i) => ('table' + (i + 1)) as Table)
+export const tableTier = (key: Table) => Math.ceil(+key.slice(5) / 2)
+export function tableAt(seat: number) {
+  return tables[Math.floor(seat / 4) * 2 + (seat % 2)]
+}
+export const doorOf = (id: string) => (id.startsWith('door-') ? (id.slice(5) as Shop) : undefined)
+export const threshold = 14.45
+type Extension = `bench${2 | 3 | 4 | 5}`
+const extra = {} as Record<Shop | Door | Table | Extension, Bounds>
+for (const tier of [2, 3, 4, 5] as const)
+  extra[`bench${tier}`] = [6.5 + 3 * (tier - 2), -7.35, 3, 1.03, 1.22]
+export function stationTier(key: Station) {
+  return key.startsWith('bench') ? +key.slice(5) : key.startsWith('table') ? tableTier(key as Table) : 1
+}
+export const worktop = (key: Station) => (key.startsWith('bench') ? 'prep' : key)
+for (const id of shops) {
+  const x = district[id].x
+  extra[id] = [x, 18.55, 3.8, 0.88, 1.13]
+  extra[`door-${id}`] = [x, threshold, 1.8, 0.12, 2.5]
+}
+for (const [i, key] of tables.entries())
+  extra[key] = [3.96 + Math.floor(i / 2) * 3, i % 2 ? -4.87 : -2.22, 1.36, 1.96, 1]
 export type Solid = Point & { w: number; d: number; h: number }
 export const fixtures = {
   sink: [-3.88, -7.36, 1.86, 1.05, 1.13],
@@ -9,26 +35,74 @@ export const fixtures = {
   mortar: [-2.47, -3.66, 3.68, 1.03, 1.18],
   display: [-2.03, -0.53, 5.68, 1.05, 1.8],
   till: [1.25, -0.52, 0.88, 1.04, 1.1],
-  table1: [3.96, -2.22, 1.36, 1.96, 1],
-  table2: [3.96, -4.87, 1.36, 1.96, 1],
-  market: [-9.85, 1.58, 1.05, 4.3, 1.4],
+  ...extra,
 } as const
 export type Station = keyof typeof fixtures
 export const stations = Object.keys(fixtures) as Station[]
-export const solids: Solid[] = []
-function solid(x: number, z: number, w: number, d: number, h = 4) {
-  solids.push({ x, z, w, d, h })
+type Block = Solid & { tier: number; only?: number }
+export const solids: Block[] = []
+const index = new Map<number, Block[]>(),
+  targets = new Map<number, Station[]>()
+function register<T>(
+  grid: Map<number, T[]>,
+  v: T,
+  x: number,
+  z: number,
+  w: number,
+  d: number,
+  pad: number,
+) {
+  for (let i = Math.floor((x - w / 2 - pad) / 4); i <= Math.floor((x + w / 2 + pad) / 4); i++)
+    for (let j = Math.floor((z - d / 2 - pad) / 4); j <= Math.floor((z + d / 2 + pad) / 4); j++) {
+      const k = i * 100 + j
+      if (!grid.has(k)) grid.set(k, [])
+      grid.get(k)!.push(v)
+    }
+}
+const cell = (x: number, z: number) => Math.floor(x / 4) * 100 + Math.floor(z / 4)
+export const nearby = (p: Point) => targets.get(cell(p.x, p.z)) ?? []
+function solid(x: number, z: number, w: number, d: number, h = 4, tier = 1, only?: number) {
+  const b = { x, z, w, d, h, tier, only }
+  solids.push(b)
+  register(index, b, x, z, w, d, 1)
 }
 solid(0, -8, 10, 0.22)
 // One continuous kickboard prevents getting caught in gaps between adjoining worktops.
 solid(0, -7.36, 9.8, 1.05, 1.05)
 solid(-5, -4, 0.22, 8)
-solid(5, -4, 0.22, 8)
+for (let i = 0; i < 5; i++) {
+  const x = 5 + i * 3
+  solid(x, -4, 0.22, 8, 4, 1, i + 1)
+  if (i) {
+    solid(x - 1.5, -8, 3, 0.22, 4, i + 1)
+    solid(x - 0.78, 0, 1.56, 0.2, 4, i + 1)
+  }
+}
+for (const id of shops) {
+  const { x } = district[id]
+  for (const a of [-1, 1]) {
+    solid(x + a * 1.7, threshold, 1.6, 0.2)
+    solid(x + a * 2.45, 17.93, 0.12, 7.12)
+    solid(x + a * 2.06, 16.91, 0.78, 2.6, 1.98)
+  }
+  solid(x, 19.8, 5, 3.25)
+}
+for (const x of [-13.5, 11.5]) {
+  solid(x, 10, 2.3, 0.46, 0.57)
+  solid(x + 1.61, 10, 0.66, 0.66, 0.88)
+}
+for (const a of [-1, 1]) {
+  solid(a * 6.246, 2.422, 0.33, 0.33)
+  solid(-1 + a * 7.5, 9.781, 0.6, 0.6)
+  solid(a * 15.86, 10, 1.95, 0.8, 1.35)
+  solid(-3.5 + a * 5, 13.357, 0.4, 0.4)
+}
+solid(5.68, 1.873, 0.09, 0.09)
+for (let i = 1; i < 5; i++) solid((5 + 3 * (i - 1) + 17) / 2, -0.18, 12 - 3 * (i - 1), 0.08, 0.86, 1, i)
 solid(-1.66, 0, 6.75, 0.16)
 solid(4.27, 0, 1.5, 0.2)
 solid(-8, -4.2, 5.95, 7.15, 6)
-solid(9, -3, 7.97, 7, 5)
-solid(-11, 1, 1, 6)
+solid(-14, -4.15, 6.38, 7.32)
 solid(-4.57, 0.6, 0.78, 0.91, 1.4)
 solid(4.42, 0.7, 1.16, 1, 1.8)
 solid(-3.38, 1.86, 2.53, 0.93, 1.3)
@@ -37,32 +111,38 @@ solid(4.95, 2.03, 0.23, 0.23)
 solid(-4.95, 2.03, 0.23, 0.23)
 for (const key of stations) {
   const [x, z, w, d, h] = fixtures[key]
-  solid(x, z, w, d, h)
-  if (key === 'table1' || key === 'table2') solid(x - 0.054, z + 0.945, 0.584, 0.584, 0.52)
+  register(targets, key, x, z, w, d, 2)
+  if (doorOf(key)) continue
+  const tier = stationTier(key)
+  solid(x, z, w, d, h, tier)
+  if (key.startsWith('table')) solid(x - 0.054, z + 0.945, 0.584, 0.584, 0.52, tier)
 }
 export const spawn = { x: 0.15, z: -4.75, yaw: 0, pitch: -0.14 }
-export function clear(x: number, z: number, r = 0.29, height = 0) {
-  return (
-    x >= -9.36 + r &&
-    x <= 8 - r &&
-    z >= -8 + r &&
-    z <= 8.4 - r &&
-    !solids.some((b) => {
-      if (b.h < height) return false
-      const dx = Math.max(0, Math.abs(x - b.x) - b.w / 2),
-        dz = Math.max(0, Math.abs(z - b.z) - b.d / 2)
-      return dx * dx + dz * dz < r * r
-    })
+export function clear(x: number, z: number, r = 0.29, height = 0, tier = 1, minutes = 480) {
+  if (x < -17.95 + r || x > 17.35 - r || z < -8 + r || z > 18.55 - r) return false
+  if (z < 0 && x > 5 + (tier - 1) * 3 - 0.12 && x < 17.35) return false
+  if (
+    Math.abs(z - threshold) < r + 0.1 &&
+    shops.some((id) => Math.abs(x - district[id].x) < 1.2 && !isOpen(minutes, id))
   )
+    return false
+  return !(index.get(cell(x, z)) ?? []).some((b) => {
+    if (b.tier > tier || (b.only && b.only !== tier)) return false
+    if (b.h < height) return false
+    const dx = Math.max(0, Math.abs(x - b.x) - b.w / 2),
+      dz = Math.max(0, Math.abs(z - b.z) - b.d / 2)
+    return dx * dx + dz * dz < r * r
+  })
 }
-export function walk(p: Point, dx: number, dz: number) {
-  if (clear(p.x + dx, p.z)) p.x += dx
-  if (clear(p.x, p.z + dz)) p.z += dz
+export function walk(p: Point, dx: number, dz: number, tier = 1, minutes = 480) {
+  const time = p.z >= threshold || (p.z >= threshold - 0.4 && dz <= 0) ? 480 : minutes
+  if (clear(p.x + dx, p.z, 0.29, 0, tier, time)) p.x += dx
+  if (clear(p.x, p.z + dz, 0.29, 0, tier, time)) p.z += dz
 }
 export const interaction = { reach: 1.65 }
 // Only the first intersected footprint is eligible. A nearer counter blocks the ray even if the
 // player is looking above it. Use a head-height hit area for low work surfaces at arm's length.
-export function nearest(p: Point, yaw: number, pitch = -0.14, reach = interaction.reach) {
+export function nearest(p: Point, yaw: number, pitch = -0.14, reach = interaction.reach, tier = 1) {
   const dx = -Math.sin(yaw),
     dz = -Math.cos(yaw)
   let distance = Infinity,
@@ -74,7 +154,9 @@ export function nearest(p: Point, yaw: number, pitch = -0.14, reach = interactio
       b = (center + width / 2 - origin) / dir
     return [Math.min(a, b), Math.max(a, b)]
   }
-  for (const key of stations) {
+  for (const key of nearby(p)) {
+    if (stationTier(key) > tier) continue
+    if (isShop(key) && (p.z < threshold || Math.abs(p.x - district[key].x) > 2.4)) continue
     const [x, z, w, d, h] = fixtures[key]
     const [x0, x1] = slab(p.x, dx, x, w),
       [z0, z1] = slab(p.z, dz, z, d)

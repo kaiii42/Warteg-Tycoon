@@ -8,7 +8,7 @@ export function credits(about: boolean) {
   const details = about
     ? `
     <strong>${credit}</strong>
-    <p>${t('Kelola Warteg Melati. Belanja di pasar, masak hidangan Indonesia, layani pelanggan dan periksa laba harian.', 'Run Warteg Melati. Shop at the market, cook Indonesian dishes, serve customers and review the day’s profit.')}</p>
+    <p>${t('Kelola Warteg Jae. Belanja di pasar, masak hidangan Indonesia, layani pelanggan dan periksa laba harian.', 'Run Warteg Jae. Shop at the market, cook Indonesian dishes, serve customers and review the day’s profit.')}</p>
     <small>v${version}</small>`
     : `
     <strong>Created &amp; Developed by ${developer}</strong>

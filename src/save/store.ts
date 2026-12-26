@@ -4,15 +4,28 @@ import { kitchen, validKitchen } from '../core/kitchen'
 import { business, validBusiness } from '../core/business'
 import { guide, validGuide } from '../core/guide'
 import { seats } from '../world/seats'
+import { estate, validEstate } from '../core/district'
 export function decode(data: unknown): State {
   if (!data || typeof data !== 'object') throw Error('save')
   const raw = data as State
   const v2 = raw.version === 1 ? { ...raw, version: 2, kitchen: kitchen() } : raw
   const v3 = v2.version === 2 ? { ...v2, version: 3, business: business() } : v2
-  const s = v3.version === 3 ? { ...v3, version: 4, guide: guide() } : v3
+  const v4 = v3.version === 3 ? { ...v3, version: 4, guide: guide() } : v3
+  const s = v4.version === 4 ? structuredClone(v4) : v4
+  if (s.version === 4) {
+    s.version = 5
+    s.estate ??= estate()
+    if (!v4.estate) s.estate.suppliers.market.visits = s.business.visits
+    const k = kitchen()
+    s.kitchen.stock = { ...k.stock, ...s.kitchen.stock }
+    s.kitchen.gear ??= []
+    s.business.prices = { ...business().prices, ...s.business.prices }
+    if (s.business.dirty.length === 2) s.business.dirty.push(false, false)
+    for (const c of s.business.queue) c.profile ??= 'hemat'
+  }
   // Older footprints ended just short of the stool. Rescue a save at that edge in the adjacent aisle.
   if (
-    v3.version === 3 &&
+    v3.version <= 4 &&
     s.player &&
     Number.isFinite(s.player.x) &&
     Number.isFinite(s.player.z) &&
@@ -22,10 +35,15 @@ export function decode(data: unknown): State {
       (a) => Math.abs(s.player.x - a.x) < 0.59 && Math.abs(s.player.z - a.z) < 0.59,
     )
     if (seat) s.player = { ...s.player, x: seat.entry.x - 0.3, z: seat.entry.z }
+    else if (Math.abs(s.player.x) <= 9.1 && s.player.z >= 0 && s.player.z <= 8.11) {
+      // New utility poles and the flag can intersect an old sidewalk position.
+      s.player = { ...s.player, z: 3.62 }
+    }
   }
   const p = s.player
   if (
-    s.version !== 4 ||
+    s.version !== 5 ||
+    !validEstate(s) ||
     !validGuide(s.guide) ||
     !validKitchen(s.kitchen) ||
     !validBusiness(s) ||
@@ -38,7 +56,7 @@ export function decode(data: unknown): State {
     s.minutes >= 1440 ||
     !p ||
     ![p.x, p.z, p.heading, p.yaw, p.pitch].every(Number.isFinite) ||
-    !clear(p.x, p.z) ||
+    !clear(p.x, p.z, 0.29, 0, s.estate.tier) ||
     !Array.isArray(s.visited) ||
     s.visited.some((k) => !(stations as string[]).includes(k)) ||
     typeof s.seat !== 'string'

@@ -36,14 +36,25 @@ const arrive = path(road),
   cancel = path([...road].reverse(), Math.PI)
 const routes = seats.map((s) => ({
   in: path(
-    [door, { x: 2.48, z: 0.616 }, { x: 2.48, z: s.entry.z }, s.entry, { x: s.x - 0.485, z: s.z }],
+    [
+      door,
+      ...(s.x > 5
+        ? [
+            { x: 2.48, z: 2.61 },
+            { x: s.entry.x + 0.013, z: 2.61 },
+          ]
+        : [{ x: 2.48, z: 0.616 }]),
+      { x: s.x > 5 ? s.entry.x + 0.013 : 2.48, z: s.entry.z },
+      s.entry,
+      { x: s.x - 0.485, z: s.z },
+    ],
     Math.PI,
   ),
   out: path([
     { x: s.x - 0.485, z: s.z },
     s.exit,
-    { x: 2.94, z: s.exit.z },
-    { x: 2.94, z: 1.18 },
+    { x: s.x > 5 ? s.exit.x + 0.013 : 2.94, z: s.exit.z },
+    { x: s.x > 5 ? s.exit.x + 0.013 : 2.94, z: s.x > 5 ? 2.61 : 1.38 },
     { x: 3.15, z: 3.58 },
     { x: 3.26, z: 7.982 },
   ]),
@@ -72,7 +83,7 @@ export function pose(c: Guest) {
   return {
     ...p,
     x: p.x + 0.485 * (1 - smooth(t / 0.56)),
-    yaw: t < 1.1 ? Math.PI + Math.PI * 0.5 * turn : p.yaw,
+    yaw: t < 1.1 ? seat.yaw + (seat.yaw ? Math.PI / 2 : -Math.PI / 2) * turn : p.yaw,
     sit: 1 - smooth(t / 0.77),
     walk: turn,
   }

@@ -21,7 +21,8 @@ import {
 } from './art'
 import { bottles, bowl, plant, scooter, stool } from './props'
 import { fixtures, stations } from './layout'
-import { seats } from './seats'
+import { tables } from './layout'
+import type { Gear } from '../core/district'
 const glass = new T.MeshBasicMaterial({
   color: 0x9decee,
   transparent: true,
@@ -79,7 +80,7 @@ export function awning(
     cyl(g, col, a, -0.126, 0, b * 0.5, 0.052, 1, 16).rotation.x = Math.PI / 2
   }
 }
-function front(p: T.Object3D) {
+function front(p: T.Object3D, gear: Gear[]) {
   box(p, green, 0, 3.4, 0, 10, 0.98, 0.22)
   box(p, gold, -2.08, 0.48, 0, 5.81, 0.96, 0.21)
   for (let i = 0; i < 22; i++) box(p, 0xf6ac24, -4.87 + i * 0.265, 0.46, 0.11, 0.018, 0.8, 0.023)
@@ -149,7 +150,7 @@ function front(p: T.Object3D) {
     9.298,
     1.374,
     (c, W, H) => {
-      c.fillStyle = '#ffcf40'
+      c.fillStyle = gear.includes('sign') ? '#ffcf40' : '#e3bb68'
       c.fillRect(0, 0, W, H)
       c.lineWidth = 10
       c.strokeStyle = '#fff29a'
@@ -162,7 +163,7 @@ function front(p: T.Object3D) {
       c.font = '218px "Lilita One"'
       for (const [s, x, col] of [
         ['WARTEG', 0.292, '#075939'],
-        ['MELATI', 0.735, '#c9341a'],
+        ['JAE', 0.735, '#c9341a'],
       ] as const) {
         c.lineJoin = 'round'
         c.fillStyle = '#9a5a22'
@@ -217,13 +218,38 @@ function front(p: T.Object3D) {
   stool(p, -0.882, 0.64, 0x188a66)
   scooter(p, -3.44, 1.945, -0.55, 0x22b7ac)
 }
-function kitchen(p: T.Object3D) {
+function kitchen(p: T.Object3D, tier: number, gear: Gear[]) {
+  const has = (key: Gear) => gear.includes(key)
+  const width = (tier - 1) * 3
+  if (tier < 5) {
+    const start = 5 + width
+    for (let x = start + 0.25; x < 17; x += 0.51) box(p, wood, x, 0.43, -0.18, 0.43, 0.86, 0.08)
+    for (const x of [start + 0.69, 16.2]) {
+      plant(p, x, 0, -0.97, 1.32)
+      box(p, wood, x, 0.68, -3, 0.15, 1.37, 0.15)
+    }
+    box(p, cream, start + 1.46, 1.14, -0.18, 2.38, 0.55, 0.08)
+    label(p, start + 1.46, 1.14, -0.13, 2.26, 0.457, 'TANAH WARTEG JAE', '#175b41', '#ffe4a1')
+  }
   box(p, cream, 0, 1.84, -8, 10, 3.7, 0.192)
   for (const a of [-1, 1]) {
-    box(p, mint, a * 5, 1.84, -4, 0.19, 3.7, 8)
-    box(p, green, a * 4.88, 0.56, -4, 0.08, 1.135, 8)
+    const offset = a === 1 ? width : 0
+    box(p, has('paint') ? mint : 0xbaa881, a * 5 + offset, 1.84, -4, 0.19, 3.7, 8)
+    box(p, has('paint') ? green : 0x698365, a * 4.88 + offset, 0.56, -4, 0.08, 1.135, 8)
+    if (!has('paint'))
+      for (let j = 0; j < 18; j++)
+        box(
+          p,
+          0x99896d,
+          a * 4.889,
+          1.2 + ((j * 13) % 9) * 0.176,
+          -0.7 - ((j * 7) % 11) * 0.61,
+          0.033,
+          0.05 + (j % 4) * 0.02,
+          0.16 + (j % 5) * 0.06,
+        )
     for (const z of [-2.28, -4.75]) {
-      const g = group(p, a * 4.802, 1.952, z)
+      const g = group(p, a * 4.802 + offset, 1.952, z)
       g.rotation.y = (-a * Math.PI) / 2
       box(g, timber, 0, 0, 0, 1.929, 1.63, 0.1)
       box(g, 0x9edbd9, 0, 0, 0.065, 1.742, 1.45, 0.043)
@@ -237,7 +263,7 @@ function kitchen(p: T.Object3D) {
     for (let j = 0; j < 16; j++) {
       box(
         p,
-        (i + j) % 2 ? 0xf1d9ad : 0xffedc9,
+        has('tiles') ? ((i + j) % 2 ? 0x85cab1 : cream) : (i + j) % 2 ? 0xcaa87d : 0xe6cca3,
         i * 0.5 - 4.75,
         -0.054,
         -0.25 - j * 0.5,
@@ -266,7 +292,7 @@ function kitchen(p: T.Object3D) {
     }
   for (const key of stations) {
     const [x, z, w] = fixtures[key]
-    if (['table1', 'table2', 'market', 'pantry'].includes(key)) continue
+    if (z > 0 || key.startsWith('table') || key.startsWith('bench') || key === 'pantry') continue
     shadow(p, x, z, w * 1.56, 1.856)
     box(p, key === 'mortar' ? wood : green, x, 0.435, z, w - 0.045, 0.822, 0.918)
     box(p, key === 'mortar' ? 0xf7b360 : cream, x, 0.9, z, w, 0.12, 1.03, 0.035)
@@ -344,22 +370,87 @@ function kitchen(p: T.Object3D) {
   plant(p, -3.935, 0.96, -3.813, 0.468)
   box(p, black, 1.191, 1.108, -0.568, 0.645, 0.307, 0.41, 0.053)
   box(p, 0x64ceae, 1.191, 1.12, -0.779, 0.421, 0.125, 0.032)
-  for (const seat of seats) {
-    const z = seat.z - 0.945
-    shadow(p, 3.96, z, 2.063, 2.31)
-    for (const a of [-1, 1]) {
-      stool(p, seat.x, a > 0 ? seat.z : z - 0.776)
-      for (const b of [-1, 1])
-        box(p, timber, 3.96 + a * 0.501, 0.397, z + b * 0.422, 0.088, 0.794, 0.088)
+  for (let i = 0; i < tier - 1; i++) {
+    const x = 6.5 + i * 3
+    box(p, cream, x, -0.065, -4, 3, 0.13, 8)
+    box(p, mint, x, 1.84, -8, 3, 3.7, 0.19)
+    box(p, cream, x, 3.64, -4, 3, 0.1, 8)
+    box(p, green, x + 0.72, 1.58, 0, 1.56, 3.16, 0.19)
+    box(p, cream, x, 3.36, 0, 3, 0.56, 0.2)
+    box(p, 0x68a6aa, x + 0.72, 1.86, 0.1, 1.26, 1.53, 0.054)
+    for (const a of [-1, 1]) box(p, cream, x + 0.72 + a * 0.61, 1.86, 0.15, 0.066, 1.55, 0.07)
+    box(p, steel, x, 0.46, -7.36, 2.96, 0.94, 1.03)
+    box(p, wood, x, 0.99, -7.36, 2.96, 0.11, 1.03)
+    for (const j of [0, 1, 2]) box(p, cream, x - 1 + j, 1.72, -7.76, 0.96, 1.2, 0.4)
+    bottles(p, x - 0.8, 1.06, -7.25, 3)
+    box(p, cream, x + 0.28, 1.073, -7.21, 0.93, 0.042, 0.52)
+    label(p, x, 2.63, -7.82, 1.38, 0.34, 'POTONG ' + (i + 2), '#126241', '#fff2b9')
+    box(p, lamp, x, 3.46, -3.4, 0.26, 0.14, 1.5)
+    roof(p, x, 4.62 + i * 0.052, -3.75, 3.07, 9, 0.19)
+    awning(p, x, 2.93, 1.7, 3, 1.8, green, 9)
+  }
+  if (has('decor')) plant(p, -4.62, 1, -0.52, 0.48)
+  if (has('lights')) box(p, lamp, 0, 3.38, -6.345, 4, 0.14, 0.17)
+  if (has('counter')) box(p, steel, -2.47, 0.98, -3.66, 3.68, 0.05, 1)
+  if (has('sink')) box(p, steel, -3.88, 0.57, -6.87, 1.78, 0.78, 0.08)
+  if (has('shelves')) box(p, wood, 4, 2.42, -7.32, 1.76, 0.11, 0.81)
+  if (has('cabinet')) box(p, gold, -2.03, 1.86, -0.53, 5.68, 0.092, 1.05)
+  if (has('oven')) {
+    box(p, steel, 1.99, 0.49, -6.83, 1.71, 0.88, 0.08)
+    box(p, black, 1.99, 0.48, -6.778, 1.47, 0.57, 0.031)
+    box(p, steel, 1.99, 0.74, -6.72, 1.32, 0.05, 0.06)
+  }
+  if (has('wok')) cyl(p, black, 1.627, 1.36, -7.33, 0.38, 0.112, 0.76)
+  if (has('fryer')) box(p, steel, 2.7, 1.14, -7.33, 0.48, 0.29, 0.47)
+  for (const [i, id] of (['fridge', 'freezer', 'stove', 'cooker'] as const).entries())
+    if (has(id)) {
+      const x = [3.53, 4.46, 2, 0.05][i]
+      box(
+        p,
+        i < 2 ? steel : black,
+        x,
+        i < 2 ? 1.15 : 0.55,
+        -6.67,
+        i < 2 ? 0.86 : 1.67,
+        i < 2 ? 2.21 : 0.66,
+        0.05,
+      )
+      label(
+        p,
+        x,
+        i < 2 ? 1.7 : 0.54,
+        -6.63,
+        0.69,
+        0.19,
+        ['KULKAS', 'FREEZER', 'PRO', 'PRO'][i],
+        '#164c42',
+        '#ffe27a',
+      )
     }
-    box(p, wood, 3.96, 0.81, z, 1.393, 0.113, 1.108, 0.033)
+  for (const key of tables.slice(0, 2 * tier)) {
+    const [x, z] = fixtures[key]
+    shadow(p, x, z, 2.063, 2.31)
+    for (const a of [-1, 1]) {
+      stool(p, x - 0.054, a > 0 ? z + 0.945 : z - 0.776, has('chairs') ? green : 0xac5137)
+      for (const b of [-1, 1]) box(p, timber, x + a * 0.501, 0.397, z + b * 0.422, 0.088, 0.794, 0.088)
+    }
+    box(p, wood, x, 0.81, z, 1.393, 0.113, 1.108, 0.033)
     for (let i = 0; i < 5; i++)
-      box(p, i % 2 ? 0xe59a4d : 0xf1a857, 3.96, 0.877, z - 0.435 + 0.218 * i, 1.392, 0.043, 0.213)
-    bottles(p, 4.195, 0.896, z, 3)
+      box(
+        p,
+        has('tables') ? cream : i % 2 ? 0xc18450 : 0xd99952,
+        x,
+        0.877,
+        z - 0.435 + 0.218 * i,
+        1.392,
+        0.043,
+        0.213,
+      )
+    bottles(p, x + 0.235, 0.896, z, 3)
   }
 }
-export function warteg(root: T.Object3D) {
+export function warteg(root: T.Object3D, tier = 1, gear: Gear[] = []) {
   box(root, 0x9d8b75, 0, -0.127, -4, 10, 0.228, 8)
-  kitchen(root)
-  front(root)
+  kitchen(root, tier, gear)
+  front(root, gear)
 }

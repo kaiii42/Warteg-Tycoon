@@ -1,5 +1,6 @@
 import { t, type Mode } from '../core/game'
-import type { Station } from '../world/layout'
+import { doorOf, type Station } from '../world/layout'
+import { district, isShop } from '../core/district'
 export function name(k: Station | Mode) {
   const names = {
     sink: t('Bak cuci', 'Sink'),
@@ -19,5 +20,9 @@ export function name(k: Station | Mode) {
     orbit: t('Orbit bebas', 'Free orbit'),
     top: t('Dari atas', 'Overhead'),
   }
-  return names[k]
+  if (k.startsWith('bench')) return names.prep + ' ' + k.slice(5)
+  if (isShop(k)) return district[k].title
+  const door = doorOf(k)
+  if (door) return district[door].title
+  return names[k as keyof typeof names] ?? t('Meja ', 'Table ') + k.slice(5)
 }

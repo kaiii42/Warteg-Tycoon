@@ -2,6 +2,7 @@ import { spawn, walk } from '../world/layout'
 import { kitchen } from './kitchen'
 import { business } from './business'
 import { guide } from './guide'
+import { estate } from './district'
 
 export const modes = ['first', 'close', 'wide', 'orbit', 'top'] as const
 export type Mode = (typeof modes)[number]
@@ -34,7 +35,8 @@ export const t = (id: string, en: string) => (preferences.lang === 'en' ? en : i
 export const rp = (n: number) => 'Rp' + n.toLocaleString('id-ID')
 export function initial(slot: 'career' | 'sandbox' | 'dev' = 'career') {
   return {
-    version: 4,
+    version: 5,
+    estate: estate(),
     guide: guide(),
     slot,
     updated: 0,
@@ -69,7 +71,7 @@ export class Movement {
     if (this.speed > 0.05) {
       const x0 = p.x,
         z0 = p.z
-      walk(p, this.vx * dt, this.vz * dt)
+      walk(p, this.vx * dt, this.vz * dt, s.estate.tier, s.minutes)
       if ((x0 !== p.x || z0 !== p.z) && s.slot !== 'sandbox' && !s.guide.done.includes('move'))
         s.guide.done.push('move')
       const angle = Math.atan2(this.vx, this.vz) - p.heading
