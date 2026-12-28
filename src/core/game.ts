@@ -8,7 +8,7 @@ import { estate } from './district'
 export const modes = ['first', 'close', 'wide', 'orbit', 'top'] as const
 export type Mode = (typeof modes)[number]
 export const preferences = {
-  lang: 'id' as 'id' | 'en',
+  lang: 'en' as 'id' | 'en',
   graphics: 'auto',
   sound: true,
   lightning: true,
@@ -28,13 +28,14 @@ export function readPreferences() {
   try {
     const input = JSON.parse(localStorage.getItem('warteg.prefs') || '{}')
     for (const k of Object.keys(preferences) as (keyof Settings)[]) {
+      if (k === 'lang' && input[k] !== 'en' && input[k] !== 'id') continue
       if (typeof preferences[k] === typeof input[k]) Object.assign(preferences, { [k]: input[k] })
     }
   } catch {
     /* use defaults in private browsing */
   }
 }
-export const t = (id: string, en: string) => (preferences.lang === 'en' ? en : id)
+export const t = (id: string, en: string) => (preferences.lang === 'id' && id ? id : en)
 export const rp = (n: number) => 'Rp' + n.toLocaleString('id-ID')
 export function initial(slot: 'career' | 'sandbox' | 'dev' = 'career') {
   return {

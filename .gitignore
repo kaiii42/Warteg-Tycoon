@@ -27,3 +27,11 @@ saves/
 private/
 .codex/
 Thumbs.db
+*.keystore
+*.jks
+*.aab
+*.apk
+local.properties
+keystore.properties
+android/generated/
+.gradle/

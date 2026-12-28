@@ -34,6 +34,10 @@ export async function verifyPwa(url, upgrade) {
       page.on('response', (res) => {
         if (res.status() >= 400) errors.push([res.status(), res.url()])
       })
+      await page.addInitScript(() => {
+        if (!localStorage.getItem('warteg.prefs'))
+          localStorage.setItem('warteg.prefs', JSON.stringify({ lang: 'id' }))
+      })
       await page.goto(url)
       await page.locator('#splash').waitFor({ state: 'detached' })
       await wait(() => document.querySelector('#connection')?.textContent.includes('Siap offline'))

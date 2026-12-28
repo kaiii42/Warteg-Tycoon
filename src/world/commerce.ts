@@ -21,7 +21,7 @@ import {
 import { crates } from './props'
 import { person } from './rig'
 import { appearance } from '../core/appearance'
-import { awning, roof } from './warteg'
+import { awning, roof, infill } from './warteg'
 
 function facade(root: T.Group, id: Shop, i: number) {
   const a = district[id],
@@ -48,6 +48,7 @@ function facade(root: T.Group, id: Shop, i: number) {
     box(root, steel, -1.4, 4.35, 0.3, 1.1, 0.62, 0.4)
     for (let j = 0; j < 5; j++) box(root, black, -1.4, 4.17 + j * 0.085, 0.51, 0.86, 0.04, 0.025)
   } else if (i % 3 === 2) cyl(root, 0xdb6821, 1.3, h + 1.52, -3, 0.68, 1.6)
+  infill(root, 0, h - 0.025, -3.5, 5, 7, h + 0.725, 0.18)
   roof(root, 0, h + 0.67, -3.2, 5.06, 7.9, 0.18)
   awning(root, 0, 2.65, 1.37, 4.91, 1.45, c, 13)
   const bg = '#' + c.toString(16).padStart(6, '0')
@@ -180,9 +181,7 @@ export class Commerce {
       v.passage = here || (dx < 1.1 && dz > -0.46 && (open || v.passage))
       root.visible =
         here ||
-        (eye.z < threshold + 0.3 &&
-          eye.distanceToSquared(root.position) < (distance + 49) ** 2 &&
-          frustum.intersectsBox(v.box))
+        (eye.distanceToSquared(root.position) < (distance + 49) ** 2 && frustum.intersectsBox(v.box))
       if (!root.visible) {
         door.scale.y = open || v.passage ? 0.028 : 1
         continue
@@ -193,7 +192,11 @@ export class Commerce {
       // A closed shop still allows passage out, including at the threshold.
       door.scale.y = open || occupied ? 0.028 : T.MathUtils.damp(door.scale.y, 1, 9, dt)
       door.visible = door.scale.y > 0.03
-      const seeInside = here || ((open || occupied) && dz > -22 && dx < 2.55 - dz * 0.28)
+      const seeInside =
+        here ||
+        ((open || occupied) &&
+          Math.abs(root.position.x - eye.x) < 3.55 + Math.max(0, threshold - eye.z) * 0.38 &&
+          eye.distanceToSquared(root.position) < 32 ** 2)
       if (!v.inside && seeInside) v.inside = interior(root, id)
       if (v.inside) v.inside.visible = seeInside
       if (v.inside?.visible) this.active.push(id)

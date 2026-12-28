@@ -1,3 +1,5 @@
+import { gearName, merchantLines, planName } from './locale'
+import { dishLabel } from './food'
 import { t, rp, type State } from '../core/game'
 import {
   buy,
@@ -53,13 +55,11 @@ import {
   wage,
 } from '../core/business'
 import { tableAt } from '../world/layout'
-import { count, icons, category, popularity } from '../core/orders'
+import { count, popularity } from '../core/orders'
 
 export function order(s: State) {
   const list = customer(s)?.order ?? []
-  return [...new Set(list)]
-    .map((i) => icons[category[i]] + ' ' + recipes[i].title + ' ×' + count(list, i))
-    .join(' + ')
+  return [...new Set(list)].map((i) => dishLabel(i) + ' ×' + count(list, i)).join(' + ')
 }
 export function ticketDetails(s: State) {
   const list = customer(s)?.order ?? []
@@ -67,10 +67,7 @@ export function ticketDetails(s: State) {
     .map((i) => {
       const need = count(list, i),
         have = s.kitchen.plate[i]?.count ?? 0
-      return line(
-        icons[category[i]] + ' ' + recipes[i].title,
-        (have === need ? '✓ ' : have > need ? '− ' : '+ ') + have + '/' + need,
-      )
+      return line(dishLabel(i), (have === need ? '✓ ' : have > need ? '− ' : '+ ') + have + '/' + need)
     })
     .join('')
 }
@@ -90,7 +87,11 @@ export function objective(s: State) {
     return t('Kembalikan porsi lewat tombol − di etalase.', 'Return portions with − at the display.')
   if (b.dirty.some(Boolean))
     return t('Bersihkan', 'Clean') + ' · ' + name(tableAt(b.dirty.indexOf(true)))
-  if (!b.open) return t('Buka warteg lewat laporan.', 'Reopen in the dashboard.')
+  if (!b.open)
+    return t(
+      'Siapkan stok lalu buka lewat laporan sebelum 21.00.',
+      'Prep stock and reopen from the dashboard before 21:00.',
+    )
   if (!trading(s)) return t('Istirahat lewat laporan.', 'Rest in the dashboard.')
   if (!s.guide.enabled && portions(k.trays))
     return t('Cek harga & variasi menu di laporan.', 'Check prices and menu variety in the dashboard.')
@@ -110,6 +111,17 @@ export function status(s: State) {
     closing: t('Menyelesaikan pesanan', 'Closing'),
   }[phase(s)]
 }
+// Receipts in existing saves use the Indonesian catalog label as the item identifier.
+function receipt(text: string) {
+  return text
+    .split(', ')
+    .map((row) => {
+      const [label, n] = row.split(' ×')
+      const item = ingredients.find((i) => items[i].id === label)
+      return item && n ? itemName(item) + ' ×' + n : row
+    })
+    .join(', ')
+}
 export function reportPanel(s: State) {
   const a = dailyReport(s)
   const names = [
@@ -120,7 +132,7 @@ export function reportPanel(s: State) {
     t('Operasional', 'Operations'),
     t('Sebelumnya', 'Unclassified legacy'),
   ]
-  const menu = (v: typeof a.least) => (v ? recipes[v.id].title + ' ×' + v.n : '—')
+  const menu = (v: typeof a.least) => (v ? dishLabel(v.id) + ' ×' + v.n : '—')
   return (
     line(t('Pendapatan', 'Sales'), rp(a.revenue)) +
     a.costs.map((cost, i) => (i === 5 && !cost ? '' : line(names[i], rp(cost)))).join('') +
@@ -147,7 +159,7 @@ export function dashboard(s: State) {
       b.open ? t('Tutup warteg', 'Close restaurant') : t('Buka warteg', 'Open restaurant'),
       true,
     ) +
-    line('Warteg Jae', plans[s.estate.tier - 1].name) +
+    line('Warteg Jae', planName(s.estate.tier)) +
     line(t('Piring bersih', 'Clean plates'), s.kitchen.plates + ' / ' + b.dirty.length) +
     line(t('Meja kotor', 'Dirty tables'), String(b.dirty.filter(Boolean).length)) +
     act('prices', t('Atur harga', 'Set prices')) +
@@ -156,7 +168,7 @@ export function dashboard(s: State) {
     t('Hari ', 'Day ') +
     s.day +
     '</h3>' +
-    line(status(s), '08.00–22.00') +
+    line(status(s), t('08.00–22.00', '08:00–22:00')) +
     '<small>' +
     t(
       'Pesanan akhir 20.00–21.00. Stok dan makanan disimpan otomatis.',
@@ -190,7 +202,7 @@ export function dashboard(s: State) {
     '</summary>' +
     [...dishes]
       .sort((a, b) => sales[b] - sales[a])
-      .map((i) => line(recipes[i].title, String(sales[i])))
+      .map((i) => line(dishLabel(i), String(sales[i])))
       .join('') +
     '</details>' +
     b.ledger
@@ -199,9 +211,11 @@ export function dashboard(s: State) {
       .map((v) =>
         line(
           (v.food.length
-            ? v.food.map((i) => recipes[i].title).join(' + ')
+            ? v.food.map((i) => dishLabel(i)).join(' + ')
             : v.reason === 'market'
-              ? (v.receipt ?? t('Belanja', 'Market'))
+              ? v.receipt
+                ? receipt(v.receipt)
+                : t('Belanja', 'Market')
               : 'Dev') +
             ' · ' +
             v.day,
@@ -236,7 +250,7 @@ function branchPanel(s: State) {
       .filter((d) => s.kitchen.trays[d])
       .map((d) =>
         line(
-          recipes[d].title,
+          dishLabel(d),
           act(
             'ship-' + d,
             rp(recipes[d].price * 3),
@@ -260,7 +274,7 @@ export function prices(s: State) {
     dishes
       .map((i) =>
         line(
-          recipes[i].title + '<br>' + rp(s.business.prices[i]),
+          dishLabel(i) + '<br>' + rp(s.business.prices[i]),
           act('down-' + i, '−') + ' ' + act('up-' + i, '+'),
         ),
       )
@@ -280,16 +294,16 @@ function upgradePanel(s: State, id: Shop) {
   const compare =
     id === 'builder' && next
       ? '<div class="entry"><h3>' +
-        now.name +
+        planName(s.estate.tier) +
         ' → ' +
-        next.name +
+        planName(s.estate.tier + 1) +
         '</h3>' +
         blueprint(s.estate.tier) +
         blueprint(s.estate.tier + 1) +
         '<p>Toko Peralatan · ' +
         equipment
           .filter((k) => requiredTier(k) === s.estate.tier + 1)
-          .map((k) => upgrades[k][0])
+          .map((k) => gearName(k))
           .join(' · ') +
         '</p>' +
         line(t('Luas', 'Floor area'), now.area + ' → ' + next.area + ' m²') +
@@ -297,7 +311,7 @@ function upgradePanel(s: State, id: Shop) {
         line(t('Kepuasan', 'Rating'), s.business.rating + ' / ' + next.rating) +
         line(t('Penjualan', 'Sales'), s.business.sales + ' / ' + next.sales) +
         '<p>' +
-        next.kit.map((i) => upgrades[i][0]).join(' · ') +
+        next.kit.map((i) => gearName(i)).join(' · ') +
         '</p><small>' +
         t(
           'Tutup warteg, selesaikan pesanan, kosongkan tangan & cuci semua piring.',
@@ -323,7 +337,7 @@ function upgradePanel(s: State, id: Shop) {
       .filter((i) => equipment.includes(i) === (id === 'tools'))
       .map((i) =>
         line(
-          upgrades[i][0],
+          gearName(i),
           s.kitchen.gear.includes(i)
             ? '✓'
             : s.estate.tier < requiredTier(i)
@@ -350,9 +364,9 @@ export function shop(s: State, reset = false, id: Shop = 'market') {
     ' · ' +
     hours(id) +
     '</h3><small>' +
-    owner.bio +
+    merchantLines(id)[0] +
     '</small>' +
-    (a.visits ? '' : '<p>“' + owner.hello + '”</p>') +
+    (a.visits ? '' : '<p>“' + merchantLines(id)[1] + '”</p>') +
     line(t('Saldo', 'Balance'), rp(s.balance)) +
     '</div>'
   if (!owner.goods.length) return heading + upgradePanel(s, id)
@@ -363,6 +377,14 @@ export function shop(s: State, reset = false, id: Shop = 'market') {
     t('Stok harian · diskon ', 'Daily stock · discount ') +
     Math.min(5, a.visits) +
     '%</small>' +
+    '<details><summary>' +
+    t('Untuk resep', 'Used in recipes') +
+    '</summary>' +
+    dishes
+      .filter((i) => owner.goods.some((j) => recipes[i].needs[j]))
+      .map(dishLabel)
+      .join(' · ') +
+    '</details>' +
     owner.goods
       .map((i) =>
         line(

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.0 · Web release candidate
+
+**WARTEG TYCOON | Made by Developer Jae**
+
+- Recognize all twelve dishes with original icons. See full-size portions, stock counters and reserve trays as the restaurant grows.
+- Follow five Business Journey chapters, check upgrade requirements and pin suppliers. First-day service resumes if you leave the optional report for later.
+- Explore neighborhood routines, sheltered porches and remodeled roofs. Camera movement and visibility checks now account for more viewing angles.
+- Start in English or keep a saved Indonesian preference. Download optional ratings and feedback locally.
+- Inspect layouts, schedules, language and icons in the desktop development trainer. Production builds exclude these tools.
+- Preserve schema 6 saves. Prepare unsigned TWA configuration and document the remaining [Android release gates](RELEASE_CHECKLIST.md).
+
 ## 0.5.0
 
 **WARTEG TYCOON | Made by Developer Jae**

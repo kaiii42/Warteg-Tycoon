@@ -1,11 +1,13 @@
 # Known limitations
+- Android packaging, device tests, signing, origin verification, native reviews and Play approval remain open. See [release checklist](RELEASE_CHECKLIST.md). Browser feedback saves a local file only.
+- Visual checks cover representative angles at every tier. Camera and rain tests use approximate bounds. Minor hand contacts, transitions, distant props or intersections can still vary by angle.
 - Playable interiors include Warteg Jae and seven suppliers. Houses remain scenery. The expanded street is larger than the initial area target to fit the seven shop fronts and their interiors.
 - Collisions approximate furniture and structures. The overhead view is constrained by the roof. Graphics and touch control performance on physical phones has not been measured.
 - The twelve recipes share timing controls. Closing the panel suspends cooking. Trays lose quality overnight. Each ingredient uses one age for the entire stack. New purchases mixed into older stock share its expiry. The waste figure counts discarded prepared portions. LPG powers the new hot recipes. Squid and shrimp have no recipes yet.
 - One waiting order at the till. Guests use fixed paths and may overlap the player. The restaurant has 4–36 seats. Departed guests finish their walk as temporary scenery. That walk is not saved. Extra plates for large orders count as a single washable setting.
 - Staff automate service without walking avatars or shifts. The second outlet takes one delivery per day and shares the main ledger. It has no separate playable building.
-- Some merchant text, upgrade names and Kakek’s letter remain in Indonesian in English mode.
-- Schedules and weather use a deterministic game clock. Four residents follow routes through the neighborhood. The shops have fixed hours. Rain uses rectangular roof masks. Runoff and reflections are simplified.
+- Proper names, Indonesian shop and street signage, signature recipes and older save labels retain local wording. A native-speaker review of all variants and narrow layouts remains useful.
+- Schedules and weather use a deterministic game clock. Four commuters share street routes. Up to twenty additional residents follow yard schedules. They use simple props, short walks and an implied indoor transition at the porch. The shops have fixed hours. Rain uses rectangular roof masks. Runoff and reflections are simplified.
 - Financial categories and individual ratings are recorded from 0.5.0 onward. Earlier expenses appear unclassified. Payroll posts at rollover. The report lists payroll due separately before sleep.
 - One save and one previous valid snapshot per mode in IndexedDB. Installed apps, browsers, origins and devices can have separate storage. There is no cloud sync. Eviction or clearing site data can remove both copies. Export important progress from the main menu.
 - Offline play needs a complete first download over HTTPS or localhost. Native installation, fullscreen, audio resumption and orientation locking depend on the browser. A system kill may lose progress since the last successful save.

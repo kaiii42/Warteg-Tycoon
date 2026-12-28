@@ -132,8 +132,8 @@ describe('context and guidance', () => {
     expect(nearest(p, Math.PI / 2)).toBeUndefined()
     expect(nearest(p, 0)).toBe('mortar')
     expect(nearest(p, Math.PI, -0.2, 0.4)).toBeUndefined()
-    expect(objective(s)).toContain('Meja')
-    expect(promptText(s, 'display')).toBe('Etalase')
+    expect(objective(s)).toContain('Table')
+    expect(promptText(s, 'display')).toBe('Display case')
     expect(nearest({ x: 1.2, z: -1.65 }, Math.PI)).toBe('till')
   })
   it('tracks events out of order and migrates old saves without replaying the introduction', () => {

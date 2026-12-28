@@ -40,6 +40,10 @@ try {
     await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
     await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'))
   }
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('warteg.prefs'))
+      localStorage.setItem('warteg.prefs', JSON.stringify({ lang: 'id' }))
+  })
   await page.goto(process.env.GAME_URL || 'http://127.0.0.1:5173/')
   await button('career').waitFor({ timeout: 25000 })
   await page.locator('#splash').waitFor({ state: 'detached' })
@@ -247,7 +251,7 @@ try {
         await click('dev-crowd')
         await key('F10')
         await page.waitForTimeout(500)
-        assert.match(await page.locator('#time').innerText(), /22:30/)
+        assert.match(await page.locator('#time').innerText(), /22\.30/)
         await snap('trainer-storm')
         await key('F10')
         await click('dev-dismiss')

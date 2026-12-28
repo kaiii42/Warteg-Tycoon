@@ -16,4 +16,10 @@
 
 The 0.5.0 work adds residential plots and routes, appearance and animation changes, walk-in shops, five floor plans, day and weather controls, rushes, reports and save migration. Next check sustained frame pacing and offline installs on physical phones. Follow with staff routes and per-lot stock aging.
 
+## 0.6.0 and follow-up
+
+The release candidate adds recipe art, tier-specific display slots, building and camera repairs, Business Journey, neighborhood activities, localization, local feedback, desktop QA controls and unsigned TWA preparation. Keep the browser and Android release decisions separate.
+
+Next verify the app ID, signing, host association and privacy contact with the owner. Profile the Android test build across actual devices before increasing density or quality. Continue detailed visual checks, language review and staff movement independently.
+
 See PROJECT_STATE.md for the active checkpoint. Each step requires browser regression, tests, type checking and a production build.

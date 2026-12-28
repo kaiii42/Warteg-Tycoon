@@ -1,3 +1,4 @@
+import { layouts } from './layout'
 import * as T from 'three'
 import {
   ball,
@@ -33,6 +34,31 @@ const glass = new T.MeshBasicMaterial({
 })
 const lamp = luminous
 const timber = 0x61351d
+// A shared wedge closes the roof pitch without overlapping coplanar panels.
+const wedge = new T.BoxGeometry(1, 1, 1)
+const vertices = wedge.attributes.position
+for (let i = 0; i < vertices.count; i++)
+  if (vertices.getY(i) > 0) vertices.setY(i, 0.001 - vertices.getZ(i))
+wedge.computeVertexNormals()
+export function infill(
+  p: T.Object3D,
+  x: number,
+  h: number,
+  z: number,
+  w: number,
+  d: number,
+  y: number,
+  slope: number,
+  rotation = 0,
+) {
+  const g = group(p, x, h, z)
+  g.rotation.y = rotation
+  const rise = d * Math.tan(slope),
+    base = y - rise / 2 - h
+  if (base > 0.001) box(g, timber, 0, base / 2, 0, w - 0.025, base, d - 0.025)
+  const panel = box(g, timber, 0, base + rise / 2, 0, w - 0.025, rise, d - 0.025)
+  panel.geometry = wedge
+}
 export function roof(
   p: T.Object3D,
   x: number,
@@ -97,15 +123,6 @@ function front(p: T.Object3D, gear: Gear[]) {
   for (const x of [-3.05, -1.12]) box(p, dark, x, 1.94, 0.084, 0.103, 1.96, 0.174)
   box(p, green, -1.64, 2.51, 0.074, 6.733, 0.12, 0.2)
   for (let i = 0; i < 26; i++) box(p, dark, -4.79 + 0.263 * i, 2.742, 0.04, 0.048, 0.4, 0.08)
-  for (let i = 0; i < 4; i++) {
-    const x = -3.99 + i * 1.365
-    box(p, 0xe3af56, x, 1.423, -0.122, 1.347, 0.062, 0.438)
-    for (let j = 0; j < 3; j++) {
-      const a = x + (j - 1) * 0.442
-      cyl(p, cream, a, 1.535, -0.12, 0.185, 0.153, 0.59)
-      cyl(p, i % 2 ? green : red, a, 1.607, -0.12, 0.189, 0.025)
-    }
-  }
   box(p, glass, -2.047, 1.58, 0.051, 5.605, 1.11, 0.03)
   box(p, dark, -2.045, 2.093, 0.078, 5.69, 0.087, 0.15)
   for (const x of [-4.28, -2.68, -0.745])
@@ -134,7 +151,6 @@ function front(p: T.Object3D, gear: Gear[]) {
     c.fillText('✦  ✦  ✦', 256, 762)
   })
   for (const a of [-1, 1]) stick(p, black, [1.22, 2.41, 0.24], [1.22 + a * 0.29, 1.98, 0.24], 0.011)
-  roof(p, 0, 4.47, -3.65, 10.69, 9.06, 0.192)
   for (const a of [-1, 1]) {
     cyl(p, green, a * 4.95, 1.446, 2.03, 0.081, 2.892)
     cyl(p, gold, a * 4.95, 0.41, 2.03, 0.094, 0.82)
@@ -195,8 +211,8 @@ function front(p: T.Object3D, gear: Gear[]) {
     cyl(p, black, a, b - 0.062, 1.724, 0.032, 0.13)
     ball(p, lamp, a, b - 0.166, 1.724, 0.113, 0.148, 0.113)
   }
-  for (const x of [-4.5, 0.39, 4.49]) {
-    const a = group(p, x, 1.974, 1.403)
+  for (const x of [-4.5, -1.05, 4.49]) {
+    const a = group(p, x, 2.133, 1.403)
     for (const t of [-1, 1]) stick(a, wood, [0, 0.79, 0], [0.202 * t, 0.04, 0], 0.012)
     cyl(a, 0xcb6133, 0, 0, 0, 0.225, 0.252, 0.67)
     for (let i = 0; i < 17; i++)
@@ -262,7 +278,6 @@ function inherited(p: T.Object3D, gear: Gear[]) {
   box(p, old, 2, 3.03, 0, 6, 0.9, 0.19)
   for (const x of [-0.9, 1.7, 3.54, 4.9]) box(p, timber, x, 1.37, 0.07, 0.118, 2.74, 0.12)
   for (const x of [-0.85, 0.76]) box(p, wood, x, 1.44, -0.52, 0.07, 1.04, 1.02)
-  for (const y of [1.39, 1.85]) box(p, glass, -0.05, y, -0.52, 1.69, 0.045, 1.01)
   box(p, wood, -0.05, 1.89, -0.52, 1.75, 0.067, 1.03)
   box(p, glass, -0.05, 1.39, -0.02, 1.72, 0.93, 0.04)
   box(p, timber, 2, 3.39, 0.52, 5.72, 1.11, 0.23)
@@ -294,7 +309,7 @@ function inherited(p: T.Object3D, gear: Gear[]) {
   roof.rotation.x = 0.138
   for (let i = 0; i < 32; i++) {
     const c = [0x864632, 0x7d5140, 0xa56242, 0x9b4c35][i % 4]
-    box(roof, c, -3.1 + i * 0.2, 0, 0, 0.204, 0.1, 8.69)
+    box(roof, c, -3.1 + i * 0.2, 0, 0, 0.2, 0.1, 8.69)
     box(roof, 0x6b3926, -3.1 + i * 0.2, 0.061, 0, 0.036, 0.049, 8.69)
   }
   for (const z of [-6, -1.75]) {
@@ -350,6 +365,23 @@ function inherited(p: T.Object3D, gear: Gear[]) {
   box(p, wood, -3, 0.59, -0.2, 4, 0.13, 0.12)
 }
 function kitchen(p: T.Object3D, tier: number, gear: Gear[]) {
+  const layout = layouts[tier - 1]
+  const [cx, cz] = layout.stations.display
+  for (const { x, y, z } of layout.slots) {
+    box(p, steel, x, y, z, 0.728, 0.075, 0.57, 0.025)
+    box(p, 0x768687, x, y + 0.039, z, 0.69, 0.007, 0.527)
+  }
+  box(p, steel, cx, 1.358, cz - 0.04, layout.shelfWidth, 0.04, 0.94)
+  for (const { signY, signZ } of layout.slots.filter((_, i) => i % layout.displayColumns === 0)) {
+    box(p, timber, cx, signY, signZ + 0.03, layout.shelfWidth, 0.172, 0.055)
+  }
+  if (tier > 1) {
+    for (const sign of [-1, 1])
+      box(p, wood, cx + sign * (layout.shelfWidth / 2 + 0.02), 1.39, cz, 0.04, 0.86, 0.86)
+    const w = layout.right - layout.left
+    roof(p, layout.left + w / 2, 4.55, -4, w + 0.6, 9.06, 0.192)
+    infill(p, layout.left + w / 2, 3.66, -4, w, 8, 4.55, 0.192)
+  } else infill(p, 2, 3.47, -4, 6, 8, 4.067, 0.138)
   const has = (key: Gear) => gear.includes(key)
   const { bays, capacity } = plans[tier - 1],
     width = bays * 3,
@@ -530,10 +562,9 @@ function kitchen(p: T.Object3D, tier: number, gear: Gear[]) {
       box(p, cream, x + 0.28, 1.073, -7.21, 0.93, 0.042, 0.52)
       label(p, x, 2.63, -7.82, 1.38, 0.34, 'POTONG ' + (i + 2), '#126241', '#fff2b9')
       box(p, lamp, x, 3.46, -3.4, 0.26, 0.14, 1.5)
-      roof(p, x, 4.62 + i * 0.052, -3.75, 3.07, 9, 0.19)
       awning(p, x, 2.93, 1.7, 3, 1.8, green, 9)
     }
-    if (has('decor')) plant(p, -4.62, 1, -0.52, 0.48)
+    if (has('decor')) plant(p, 4.69, 0, 1.51, 0.42)
     if (has('lights')) box(p, lamp, 0, 3.38, -6.345, 4, 0.14, 0.17)
     if (has('counter')) box(p, steel, -2.47, 0.98, -3.66, 3.68, 0.05, 1)
     if (has('sink')) box(p, steel, -3.88, 0.57, -6.87, 1.78, 0.78, 0.08)

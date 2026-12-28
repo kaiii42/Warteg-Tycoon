@@ -7,7 +7,7 @@ Return to **Warteg Jae**, the four-seat neighborhood restaurant your grandfather
 
 [Play WARTEG TYCOON](https://kaiii42.github.io/Warteg-Tycoon/) · [Release checks](https://github.com/kaiii42/Warteg-Tycoon/actions/workflows/pages.yml) · [Known limitations](KNOWN_ISSUES.md)
 
-Version 0.5.0 starts in a weathered 48 m² kitchen. Explore Kampung Melati, watch the weather and plan your service around market hours and the lunch and dinner rushes. The game uses TypeScript and Three.js with Indonesian and English text.
+Version 0.6.0 starts in a weathered 48 m² kitchen. Explore Kampung Melati, watch the weather and plan your service around market hours and the lunch and dinner rushes. The game uses TypeScript and Three.js with Indonesian and English text.
 
 ![Warteg Jae title screen](screenshots/title.jpg)
 
@@ -19,9 +19,19 @@ Tap or press a key to skip the introduction. Reduced-motion mode skips the anima
 
 [View the phone credits screen](screenshots/credits-phone.jpg)
 
+## What’s new in 0.6.0
+
+Open the journal for **Business Journey**. Check renovation costs, sales, reputation and equipment, then pin Pak Joko or Pak Hendra. The five kitchens show 4, 6, 8, 10 or 12 trays. Reserve dishes remain available for plating and refill empty slots automatically. Each recipe has its own illustrated icon.
+
+Look for neighbors on porches and in yards at different times of day. Use the star on the title screen to download optional feedback locally. Nothing is submitted. See the [release checklist](RELEASE_CHECKLIST.md) for Android preparation and remaining device tests.
+
+| Original recipe icons | Tier 3 display |
+| --- | --- |
+| ![Recipe book showing different chicken and omelette icons](screenshots/recipes-060.jpg) | ![Tier 3 cabinet with eight dishes and individual stock counts](screenshots/display-060.jpg) |
+
 ## Start playing
 
-Open the game in a current WebGL 2 browser. Choose **Mulai Main** for a career or **Mode Sandbox** for a separate save. The globe changes language. The game targets desktop browsers, Android Chrome and iOS Safari. Automated checks use Chrome desktop and touch emulation. Physical phones and home-screen launches still need owner testing.
+Open the game in a current WebGL 2 browser. Choose **New Game** for a career or **Sandbox Mode** for a separate save. English is the default. Switch to Bahasa Indonesia with the globe, pause menu or settings. Your choice persists on this device. The game targets desktop browsers, Android Chrome and iOS Safari. Automated checks use Chrome desktop and touch emulation. Physical phones and home-screen launches still need owner testing.
 
 | Action | Desktop | Touch |
 | --- | --- | --- |
@@ -109,7 +119,7 @@ Use Node.js 22.16 or newer with npm and local Chrome for browser checks. Run `np
 - `npm run build` produces static files in dist with relative URLs. Set VITE_BASE to override. Use `npm run preview` to test locally over HTTP.
 - Run `node scripts/production.mjs guided mobile` after building for the touch-only first day. Omit `mobile` for keyboard and use `sizes` to check responsive controls. `node scripts/production.mjs pwa` uses an isolated browser profile and a temporary server to check installation eligibility, updates, offline restart, recovery and missing assets.
 - On a running development server, `npm run test:browser -- keys` tests rebinding, `trainer` checks developer isolation, and `loop` exercises free play.
-- **Desktop development only.** Run `npm run dev` (on this Windows workspace, `.\warteg.cmd run dev`). Open Vite’s local URL, then select **Trainer · F10** on the title or pause menu. F10 toggles the panel. F9 shows diagnostics. Filter the trainer by Clock, Weather, NPC or Renovation. The performance panel shows measured timings, draw calls and level of detail.
+- **Desktop development only.** Run `npm run dev` (on this Windows workspace, `.\warteg.cmd run dev`). Open Vite’s local URL, then select **Trainer · F10** on the title or pause menu. F10 toggles the panel. F9 shows diagnostics. Filter the trainer by QA, Clock, Weather, NPC or Renovation. The performance panel shows measured timings, draw calls and level of detail.
 - Starting from the title creates a fresh test session. Starting from a game copies that game. **Play test** keeps you in the isolated session. Switching to touch mode ends the session and returns you to the original game or main menu. The trainer is unavailable on mobile, GitHub Pages, installed PWAs and production previews.
 - Run `npm run test:browser -- trainer` for desktop access and mode switching. Run `npm run test:browser -- trainer mobile` to verify mobile never loads the trainer.
 - Run `node scripts/profile.mjs` against the development server for short desktop and touch-emulated rendering samples in test-results. See PROJECT_STATE.md for measurement limits.

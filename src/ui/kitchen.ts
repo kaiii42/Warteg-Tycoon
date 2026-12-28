@@ -1,3 +1,5 @@
+import { msg, gearName } from './locale'
+import { dishLabel } from './food'
 import {
   available,
   yieldSize,
@@ -6,6 +8,9 @@ import {
   current,
   deposit,
   dishes,
+  dishName,
+  onDisplay,
+  displaySlots,
   ingredients,
   itemName,
   items,
@@ -24,31 +29,35 @@ import {
 import { t, rp } from '../core/game'
 import type { Station } from '../world/layout'
 import { name } from './text'
-import { district, shops, upgrades, requiredTier } from '../core/district'
+import { district, shops, requiredTier } from '../core/district'
 
 export const act = (id: string, text: string, primary = false, disabled = false) =>
   `<button data-do="${id}" ${disabled ? 'disabled' : ''} class="${primary ? 'primary' : ''}">${text}</button>`
 export const line = (a: string, b: string) =>
   `<div class="line"><span>${a}</span><strong>${b}</strong></div>`
-export function held(k: Kitchen) {
+export function held(k: Kitchen, label = dishName) {
   const b = k.batch
-  if (b) return recipes[b.dish].title + '  →  ' + name(steps[current(b)]?.at ?? 'display')
+  if (b) return label(b.dish) + '  →  ' + name(steps[current(b)]?.at ?? 'display')
   if (portions(k.plate))
     return dishes
       .filter((i) => k.plate[i])
-      .map((i) => recipes[i].title + ' ×' + k.plate[i]!.count)
+      .map((i) => label(i) + ' ×' + k.plate[i]!.count)
       .join(' + ')
   return ''
 }
 export function inventory(k: Kitchen, balance: number) {
   return (
     line(t('Dana tersedia', 'Cash on hand'), rp(balance)) +
+    dishes
+      .filter((i) => k.trays[i])
+      .map((i) => line(dishLabel(i), '×' + k.trays[i]!.count))
+      .join('') +
     act('book', t('Buku resep', 'Recipe book'), true) +
     ingredients
       .map((i) =>
         line(
           itemName(i),
-          k.stock[i] + ' ' + items[i].unit + (k.age[i] ? ' · ' + k.age[i] + t(' hari', ' days') : ''),
+          k.stock[i] + ' ' + items[i].unit + (k.age[i] ? ' · ' + msg('days', k.age[i]) : ''),
         ),
       )
       .join('')
@@ -68,12 +77,13 @@ export function book(k: Kitchen, choose = false) {
             `<span class="${k.stock[j] < (r.needs[j] ?? 0) ? 'missing' : ''}">${itemName(j)} ${r.needs[j]}${items[j].unit}${k.stock[j] < (r.needs[j] ?? 0) ? ' · ' + district[shops.find((id) => district[id].goods.includes(j))!].title : ''}</span>`,
         )
         .join(' · ')
-      return `<div class="entry"><h3>${r.title} ×${yieldSize(k, i)}</h3><p>${need && !k.gear.includes(need) ? '<b class="missing">Tier ' + requiredTier(need) + ' · Toko Peralatan · ' + upgrades[need][0] + '</b><br>' : ''}${needs}</p><small>${r.actions.map((a) => t(steps[a].id, steps[a].en) + ' (' + name(steps[a].at) + ')').join(' → ')}</small>
-   ${choose ? act('take-' + i, full ? t('Baki penuh', 'Tray full') : ok ? t('Ambil bahan', 'Take ingredients') : t('Stok kurang', 'Low stock'), false, full || !ok || !!k.batch || !!portions(k.plate)) : ''}</div>`
+      return `<div class="entry"><h3>${dishLabel(i)} ×${yieldSize(k, i)}</h3><p>${need && !k.gear.includes(need) ? '<b class="missing">Tier ' + requiredTier(need) + ' · Toko Peralatan · ' + gearName(need) + '</b><br>' : ''}${needs}${full ? t('<br>Jual sebagian sebelum memasak lagi. Etalase baru menambah kapasitas.', '<br>Sell some portions before cooking more. Upgrade the display for more space.') : ''}</p><small>${r.actions.map((a) => t(steps[a].id, steps[a].en) + ' (' + name(steps[a].at) + ')').join(' → ')}</small>
+   ${choose ? act('take-' + i, need && !k.gear.includes(need) ? t('Perlu alat', 'Equipment required') : full ? t('Baki penuh', 'Tray full') : ok ? t('Ambil bahan', 'Take ingredients') : t('Stok kurang', 'Low stock'), false, full || !ok || !!k.batch || !!portions(k.plate)) : ''}</div>`
     })
     .join('')
 }
 function assembly(k: Kitchen) {
+  const shown = onDisplay(k)
   const list = dishes.filter((i) => k.trays[i] || k.plate[i])
   if (!list.length)
     return (
@@ -83,6 +93,17 @@ function assembly(k: Kitchen) {
     )
   return (
     '<p>' +
+    t('Etalase', 'Display') +
+    ' ' +
+    shown.length +
+    '/' +
+    displaySlots(k.tier) +
+    ' · ' +
+    t(
+      'Cadangan otomatis mengisi baki kosong. Semua masakan bisa disajikan.',
+      'Reserve stock refills empty slots. All dishes can be served.',
+    ) +
+    '</p><p>' +
     t('Piring bersih', 'Clean plates') +
     ' · ' +
     k.plates +
@@ -92,7 +113,8 @@ function assembly(k: Kitchen) {
         const f = k.trays[i],
           p = k.plate[i]
         return line(
-          recipes[i].title +
+          dishLabel(i) +
+            (f && !shown.includes(i) ? t(' · Cadangan', ' · Reserve') : '') +
             '<br><small>' +
             (f?.count ?? 0) +
             ' · ' +
@@ -131,7 +153,7 @@ export function kitchenPanel(k: Kitchen, at: Station) {
     )
   }
   const op = steps[current(b)]
-  const info = '<h3>' + recipes[b.dish].title + ' · ' + quality(b.score) + '</h3>'
+  const info = '<h3>' + dishLabel(b.dish) + ' · ' + quality(b.score) + '</h3>'
   if (!op && at === 'display')
     return info + act('deposit', t('Isi baki', 'Fill tray') + ' ×' + yieldSize(k, b.dish), true)
   if (!op || at !== op.at)

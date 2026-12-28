@@ -1,3 +1,12 @@
+import { activities, households, routine } from '../core/residents'
+import { intensity } from '../core/weather'
+import { shelters } from '../engine/environment'
+import { layouts, stations, stationTier, interaction } from '../world/layout'
+import { foodErrors, dishLabel } from '../ui/food'
+import { translationErrors } from '../ui/locale'
+import { placementErrors } from './validate'
+import { preferences } from '../core/game'
+import { storyGoals } from '../core/guide'
 import './trainer.css'
 import type { View } from '../engine/view'
 import { actor, type Actor, renderDistance } from '../engine/crowd'
@@ -123,6 +132,22 @@ function inspector(s: State) {
           `<rect x="${v.x - v.w / 2}" y="${v.z - v.d / 2}" width="${v.w}" height="${v.d}" fill="#bd664c"/>`,
       )
       .join('') +
+    shelters[s.estate.tier - 1]
+      .map(
+        (r) =>
+          `<rect fill="#44bbee44" stroke="#55ccff" stroke-width=".09" x="${r.x - r.w / 2}" y="${r.z - r.d / 2}" width="${r.w}" height="${r.d}"/>`,
+      )
+      .join('') +
+    stations
+      .filter((k) => stationTier(k) <= s.estate.tier)
+      .map((k) => {
+        const [x, z] = layouts[s.estate.tier - 1].stations[k]
+        return `<circle cx="${x}" cy="${z}" r="${interaction.reach}" fill="none" stroke="#22dd97" stroke-width=".05"/>`
+      })
+      .join('') +
+    households
+      .flatMap((h) => h.anchors.map((a) => `<circle cx="${a.x}" cy="${a.z}" r=".14" fill="pink"/>`))
+      .join('') +
     routes.join('') +
     `<circle r=".35" fill="yellow" cx="${s.player.x}" cy="${s.player.z}"/></svg>` +
     neighbors
@@ -153,7 +178,7 @@ function inspector(s: State) {
     p.hunger +
     '</p>' +
     weights(s, profile)
-      .map((v) => v.id + ' ×' + v.amount + ' · ' + v.weight.toFixed(2))
+      .map((v) => dishLabel(v.id) + ' ×' + v.amount + ' · ' + v.weight.toFixed(2))
       .join('<br>') +
     '</details>'
   )
@@ -584,7 +609,86 @@ trainerCommands.push(
     idle,
   ),
 )
+let density = 0,
+  activity = 0
+trainerCommands.push(
+  {
+    ...command('QA', 'density', 'Spawn residents (0 auto)', 20, (_, n) => {
+      density = n
+      return true
+    }),
+    min: 0,
+  },
+  {
+    ...command(
+      'QA',
+      'activity',
+      'Force household activity (0 auto) · ' + activities.join(', '),
+      activities.length,
+      (_, n) => {
+        activity = n
+        return true
+      },
+    ),
+    min: 0,
+  },
+  command('QA', 'locale', 'Switch language 1 English, 2 Indonesian', 2, (_, n) => {
+    preferences.lang = n === 1 ? 'en' : 'id'
+    return true
+  }),
+  command('QA', 'journey', 'Reset Business Journey in test save', 1, (s) => {
+    const fresh = initial('dev')
+    Object.assign(s, fresh)
+    return true
+  }),
+)
+function audit(s: State, v?: View) {
+  const l = layouts[s.estate.tier - 1]
+  const c = v?.camera.position
+  const errors = [...placementErrors(), ...foodErrors(), ...translationErrors()]
+  return (
+    '<details><summary>QA · icons, language, placement · ' +
+    (errors.join(', ') || 'OK') +
+    '</summary>' +
+    '<p>Red collision bounds · green interaction radius · blue roof & shelter · pink anchors</p>' +
+    '<p>Camera sweep radius 0.19 m · LOD ' +
+    v?.crowd.counts.join('/') +
+    ' · Trays ' +
+    l.slots.length +
+    ' × ' +
+    trayLimit(s.kitchen) +
+    '</p>' +
+    (c
+      ? `<svg viewBox="-25 -27 60 50">${solids
+          .filter((b) => b.tier <= s.estate.tier && (!b.only || b.only === s.estate.tier))
+          .map(
+            (b) =>
+              `<rect x="${b.x - b.w / 2}" y="${b.z - b.d / 2}" width="${b.w}" height="${b.d}" fill="#b85d4e"/>`,
+          )
+          .join(
+            '',
+          )}<line stroke="orange" stroke-width=".38" x1="${s.player.x}" y1="${s.player.z}" x2="${c.x}" y2="${c.z}"/><circle cx="${c.x}" cy="${c.z}" r=".2" fill="yellow"/></svg>`
+      : '') +
+    storyGoals(s)
+      .map((g) => g.key + ' ' + g.value + '/' + g.target)
+      .join(' · ') +
+    '<p>' +
+    households
+      .map(
+        (n, i) =>
+          n.name +
+          ' · ' +
+          (routine(i, s.day, s.minutes, intensity(s.weather, 1), activities[activity - 1])?.activity ??
+            'indoors'),
+      )
+      .join('<br>') +
+    '</p>' +
+    dishes.map(dishLabel).join(' ') +
+    '</details>'
+  )
+}
 export function trainer(view?: View) {
+  let originalLanguage = preferences.lang
   let actors: Actor[] = [],
     stamp: Look[] | undefined,
     clock = 0
@@ -637,6 +741,7 @@ export function trainer(view?: View) {
     enter(s?: State) {
       if (s?.slot === 'dev') return s
       if (view) view.extras = draw
+      originalLanguage = preferences.lang
       original = s
       history.length = 0
       return s ? { ...structuredClone(s), slot: 'dev' as const } : initial('dev')
@@ -647,7 +752,14 @@ export function trainer(view?: View) {
       speed = 1
       motion = 'walk'
       revision = 0
-      if (view) view.extras = undefined
+      preferences.lang = originalLanguage
+      if (typeof document !== 'undefined') document.documentElement.lang = preferences.lang
+      density = activity = 0
+      if (view) {
+        view.residents.density = 0
+        view.residents.force = undefined
+        view.extras = undefined
+      }
       const s = original
       original = undefined
       return s
@@ -662,6 +774,7 @@ export function trainer(view?: View) {
           '/10</p><div class="shortcuts"><button data-do="back">Play test</button><button data-do="dev-exit">' +
           (original ? 'Return to original game' : 'Return to main menu') +
           '</button></div><details><summary>Performance</summary><pre id="metrics" style="font-size:12px;white-space:pre-wrap">Measuring…</pre></details><input type="search" id="find-command" placeholder="Filter commands" aria-label="Filter commands">' +
+          audit(s, view) +
           inspector(s) +
           trainerCommands
             .map(
@@ -682,6 +795,11 @@ export function trainer(view?: View) {
     run(s: State, id: string) {
       const n = Number((document.getElementById(id) as HTMLInputElement).value)
       const ok = execute(s, id.slice(4), n)
+      if (ok && view) {
+        view.residents.density = density
+        view.residents.force = activities[activity - 1]
+        document.documentElement.lang = preferences.lang
+      }
       history.push(ok ? id.slice(4) + ' ' + n : 'Rejected')
     },
   }

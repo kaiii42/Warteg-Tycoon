@@ -43,6 +43,8 @@ try {
           feast: [2.45, -0.87, -1.29],
           dusk: [2.5, 8, 0],
           housing: [-12, -10, 0],
+          neighborhood: [-12, -14, 0],
+          shadows: [-12, -14, 0],
           rain: [2.5, 1.2, Math.PI],
           night: [2.5, 1.2, Math.PI],
           storm: [-6, 7, Math.PI],
@@ -50,6 +52,12 @@ try {
         }
         const [x, z, yaw] = points[name]
         Object.assign(s.player, { x, z, yaw })
+        if (name === 'neighborhood' || name === 'shadows') {
+          preferences.graphics = 'high'
+          preferences.overrides = { shadows: name === 'shadows' ? 2048 : 0 }
+          v.configure()
+          s.minutes = 840
+        }
         if (name === 'walk') s.minutes = 810
         if (name === 'dusk') s.minutes = 1080
         if (name === 'rain') s.day = 3
@@ -80,7 +88,7 @@ try {
         s.business.open = false
         const render = () => {
           for (const c of s.business.queue) c.elapsed += 1 / 30
-          if (name === 'walk') s.minutes += 0.8 / 30
+          if (['walk', 'neighborhood', 'shadows'].includes(name)) s.minutes += 0.8 / 30
           v.draw(s, 1 / 30)
         }
         for (let n = 0; n < 6; n++) {
@@ -149,6 +157,8 @@ try {
           textures: memory.textures,
           npc: s.business.queue.length + (v.pedestrians || 0) + (v.commerce?.active.length || 0),
           animated: v.crowd.counts.reduce((a, b) => a + b, 0),
+          simulated: v.metrics.simulated,
+          shadowMap: v.config.shadows,
           particles: v.rainCount,
           animationMs: +(animation / count).toFixed(3),
           weatherMs: +(weather / count).toFixed(3),
@@ -161,6 +171,12 @@ try {
           heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null,
         }
       }
+    })
+    const trace = await page.context().newCDPSession(page)
+    const gc = []
+    trace.on('Tracing.dataCollected', ({ value }) => {
+      for (const entry of value)
+        if (/^(MinorGC|MajorGC)$/.test(entry.name) && entry.dur) gc.push(entry.dur / 1000)
     })
     for (const scene of [
       'empty',
@@ -176,12 +192,28 @@ try {
       'night',
       'storm',
       ...(label === 'baseline' ? [] : ['inside', 'renovated']),
+      ...(label === 'release' ? ['neighborhood', 'shadows'] : []),
     ]) {
+      if (scene === 'neighborhood')
+        await trace.send('Tracing.start', {
+          categories: 'devtools.timeline,v8',
+          transferMode: 'ReportEvents',
+        })
       const row = { mobile, ...(await page.evaluate((scene) => window.bench(scene), scene)) }
       rows.push(row)
       console.log(JSON.stringify(row))
       if (!mobile)
         await page.screenshot({ path: 'test-results/' + label + '-' + scene + '.jpg', quality: 90 })
+    }
+    if (label === 'release') {
+      const done = new Promise((resolve) => trace.once('Tracing.tracingComplete', resolve))
+      await trace.send('Tracing.end')
+      await done
+      rows.at(-1).pairGC = {
+        events: gc.length,
+        ms: +gc.reduce((a, b) => a + b, 0).toFixed(2),
+        peak: Math.max(0, ...gc),
+      }
     }
     await page.close()
   }

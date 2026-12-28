@@ -8,6 +8,7 @@ export const neighbors = [
     end: 14,
     from: -13,
     to: 4,
+    en: ['Ayu · Student', 'Bu Sari has sweet oranges today!'],
     hello: 'Bu Sari punya jeruk manis hari ini!',
   },
   {
@@ -17,6 +18,7 @@ export const neighbors = [
     end: 21,
     from: 15,
     to: -7,
+    en: ['Ujang · Motorbike taxi', 'Need gas? Pak Agus is at the east end.'],
     hello: 'Mau cari gas? Pak Agus di ujung timur.',
   },
   {
@@ -26,6 +28,7 @@ export const neighbors = [
     end: 17,
     from: 7,
     to: -15,
+    en: ['Eko · Foreman', 'Pak Joko built the roof of Grandpa’s warteg.'],
     hello: 'Pak Joko yang dulu memasang atap warteg Kakek.',
   },
   {
@@ -35,6 +38,7 @@ export const neighbors = [
     end: 18,
     from: -10,
     to: 11,
+    en: ['Ratih · Teacher', 'I like stopping for iced tea after school.'],
     hello: 'Sepulang sekolah, saya suka mampir untuk es teh.',
   },
 ].map((n, i) => ({ ...n, look: appearance(n.name, jobs[i]) }))
@@ -71,10 +75,13 @@ export function schedule(i: number, minutes: number, rain = 0) {
   if (start < 0 || remaining <= 0) return
   const clock = Math.min(start, remaining) * 1.73
   const span = length - entry,
-    u = Math.max(0, clock - entry) % (2 * span)
-  const forward = clock < entry || u < span
+    pause = 21 + i * 7,
+    legTime = span + pause,
+    cycle = Math.max(0, clock - entry) % (2 * legTime)
+  const forward = clock < entry || cycle < legTime
+  const u = Math.min(span, cycle % legTime)
   const sign = (forward ? 1 : -1) * (remaining < start ? -1 : 1)
-  let distance = clock < entry ? clock : entry + (forward ? u : 2 * span - u)
+  let distance = clock < entry ? clock : entry + (forward ? u : span - u)
   // In rain, flatten the middle of each trip into a rest under the awning.
   const wet = rain * Math.min(1, Math.max(0, (distance - entry) / 4))
   const t = (distance - entry) / span
@@ -89,6 +96,6 @@ export function schedule(i: number, minutes: number, rain = 0) {
     z,
     yaw: Math.atan2(leg.dx * sign, leg.dz * sign),
     travel: distance,
-    speed: 1 - wet * (1 - 3 * ease * ease),
+    speed: u === span ? 0 : 1 - wet * (1 - 3 * ease * ease),
   }
 }

@@ -1,3 +1,4 @@
+import { Residents } from './residents'
 import * as T from 'three'
 import { quality } from './quality'
 import { FoodView } from './food'
@@ -9,13 +10,12 @@ import { animate, person } from '../world/rig'
 import { portions } from '../core/kitchen'
 import { warteg } from '../world/warteg'
 import { Commerce } from '../world/commerce'
-import { nearby } from '../world/layout'
+import { layouts, nearby } from '../world/layout'
 import { Crowd, actor, turn } from './crowd'
 import { intensity } from '../core/weather'
 import { neighbors, schedule, simulationDistance } from '../core/neighbors'
 import { street } from '../world/street'
 import { trading } from '../core/day'
-import { plans } from '../core/district'
 import {
   clear,
   floor,
@@ -69,6 +69,7 @@ export class View {
   private signature = '1:'
   commerce = new Commerce(this.scene)
   crowd = new Crowd(this.scene)
+  residents = new Residents(this.scene)
   private locals = neighbors.map((n) => ({
     actor: actor(this.scene, n.look),
     last: -1,
@@ -110,8 +111,6 @@ export class View {
     }
     this.currentTarget = undefined
     this.highlight.visible = false
-    this.opening.min.x = tier === 1 ? -1 : -5
-    this.opening.max.x = 5 + 3 * plans[tier - 1].bays
     for (const m of this.targets) {
       const [x, z, w, d, h] = floor(tier)[m.name as Station],
         height = Math.max(1.59, h + 0.22)
@@ -146,12 +145,12 @@ export class View {
   }
   private frustum = new T.Frustum()
   private clip = new T.Matrix4()
-  private opening = new T.Box3(new T.Vector3(-5, -0.2, -0.1), new T.Vector3(5, 3.7, 0.2))
   private food = new FoodView(this.scene)
   private cooking = new CookingView(this.scene)
   private customers = new Customers(this.scene)
   private environment: Environment
   private clock = 0
+  private followDistance = 0
   private cut = true
   zoom = 1
   get customersVisible() {
@@ -324,7 +323,7 @@ export class View {
       while (distance + 0.076 < range) {
         this.dest.copy(this.focus).addScaledVector(dir, -(distance + 0.076))
         if (
-          !clear(this.dest.x, this.dest.z, 0.13, this.dest.y - 0.172, s.estate.tier) ||
+          !clear(this.dest.x, this.dest.z, 0.19, this.dest.y - 0.2, s.estate.tier, s.minutes) ||
           (this.dest.z >= 13.05 && this.dest.y > 2.36) ||
           this.dest.y < 0.29 ||
           (this.dest.z < 0.2 && this.dest.y > 3.344) ||
@@ -333,11 +332,13 @@ export class View {
           break
         distance += 0.076
       }
-      a.body.visible = !first && distance > 0.553
-      this.dest.copy(this.focus).addScaledVector(dir, -distance)
-      if (this.cut || first || c.position.distanceTo(this.focus) > distance + 0.28)
-        c.position.copy(this.dest)
-      else c.position.lerp(this.dest, 1 - Math.exp(-dt * 18))
+      // Dampen extension along the tested ray. Lateral interpolation can cut through corners.
+      distance = this.crowd.cameraLimit(this.focus, dir, distance)
+      this.followDistance = this.cut
+        ? distance
+        : Math.min(distance, T.MathUtils.damp(this.followDistance, distance, 13, dt))
+      a.body.visible = !first && this.followDistance > 0.63
+      c.position.copy(this.focus).addScaledVector(dir, -this.followDistance)
       c.rotation.set(pitch, theta, 0, 'YXZ')
       c.fov = first ? prefs.fov : overhead ? 83 : 67
       this.cut = false
@@ -373,16 +374,7 @@ export class View {
     this.frustum.setFromProjectionMatrix(
       this.clip.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse),
     )
-    this.street.visible =
-      c.position.z < -8 ||
-      c.position.x < this.opening.min.x ||
-      c.position.x > this.opening.max.x ||
-      c.position.z > -0.25 ||
-      this.frustum.intersectsBox(this.opening)
     const eye = c.position
-    const inStore = eye.z > 14.8 && Math.cos(s?.player.yaw ?? 0) < -0.65
-    this.building.visible = !inStore
-    if (inStore) this.street.visible = false
     this.commerce.update(
       eye,
       s?.player ?? eye,
@@ -438,6 +430,20 @@ export class View {
       })
       this.crowd.submit(a)
     }
+    const locals = this.residents.update(
+      s?.day ?? 1,
+      minute,
+      wet,
+      dt,
+      this.clock,
+      this.crowd,
+      eye,
+      this.frustum,
+      this.config,
+      layouts[this.tier - 1],
+    )
+    this.pedestrians += locals.visible
+    this.metrics.simulated += locals.active
     if (import.meta.env.DEV && s?.slot === 'dev') this.extras?.(this, dt)
     this.crowd.finish()
     this.metrics.animationMs = performance.now() - animationStart

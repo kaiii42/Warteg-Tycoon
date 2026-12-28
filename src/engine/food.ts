@@ -1,9 +1,12 @@
 import * as T from 'three'
-import { batch, board, box, cream, cyl, group, steel } from '../world/art'
+import { board, cream, cyl } from '../world/art'
+import { layouts } from '../world/layout'
+import { preferences } from '../core/game'
 import {
   current,
   yieldSize,
   dishes,
+  dishName,
   items,
   ingredients,
   recipes,
@@ -14,26 +17,34 @@ import { contents, model, Plate } from './dishes'
 import type { Rig } from '../world/rig'
 
 const material = new T.MeshLambertMaterial({ vertexColors: true })
-function cabinet(scene: T.Group, id: Dish, i: number) {
-  const x = -4.322 + (i % 6) * 0.85,
-    dy = i >= 6 ? 0.399 : 0
+function cabinet(scene: T.Group, id: Dish) {
+  const holder = new T.Group()
+  scene.add(holder)
   const portions = new T.InstancedMesh(model(id), material, 6)
-  scene.add(portions)
+  holder.add(portions)
   const mat = new T.Matrix4()
   for (let j = 0; j < 6; j++) {
     mat.makeRotationY(j * 0.71).scale(new T.Vector3(0.97, 0.97, 0.97))
-    mat.setPosition(x + ((j % 3) - 1) * 0.211, 1.026 + dy, -0.59 + (j < 3 ? 0.109 : -0.101))
+    mat.setPosition(((j % 3) - 1) * 0.229, 0.04, j < 3 ? 0.126 : -0.126)
     portions.setMatrixAt(j, mat)
   }
   portions.computeBoundingSphere()
-  const ticket = board(scene, x, 1.332 + dy, -0.35, 0.76, 0.152, () => {}, 256)
+  const ticket = board(holder, 0, 0, 0, 0.724, 0.161, () => {}, 256)
   ticket.rotation.y = Math.PI
   const tex = (ticket.material as T.MeshBasicMaterial).map!
   const canvas = tex.image as HTMLCanvasElement
   const c = canvas.getContext('2d')!
-  let last = -1
-  return (count: number, quality: number) => {
-    const signature = count * 1000 + quality
+  let last = ''
+  return (
+    count: number,
+    quality: number,
+    slot?: { x: number; y: number; z: number; signY: number; signZ: number },
+  ) => {
+    holder.visible = !!slot
+    if (!slot) return
+    holder.position.copy(slot)
+    ticket.position.set(0, slot.signY - slot.y, slot.signZ - slot.z)
+    const signature = preferences.lang + ':' + count + ':' + quality
     if (last === signature) return
     last = signature
     portions.count = Math.min(count, 6)
@@ -42,10 +53,15 @@ function cabinet(scene: T.Group, id: Dish, i: number) {
       portions.setColorAt(j, new T.Color(quality < 40 ? 0x74412a : 0xffffff))
     if (portions.instanceColor) portions.instanceColor.needsUpdate = true
     c.fillStyle = count ? '#0d533c' : '#564637'
-    c.fillRect(0, 0, 256, 52)
+    c.fillRect(0, 0, 256, canvas.height)
     c.fillStyle = '#fff6d5'
-    c.font = '29px "Lilita One"'
-    c.fillText(recipes[id].title, 10, 36, 183)
+    c.font = '27px "Lilita One",sans-serif'
+    const title = dishName(id)
+    if (c.measureText(title).width > 183 && title.includes(' ')) {
+      const i = title.lastIndexOf(' ')
+      c.fillText(title.slice(0, i), 9, 25, 184)
+      c.fillText(title.slice(i + 1), 9, 52, 184)
+    } else c.fillText(title, 9, 39, 184)
     c.textAlign = 'center'
     c.fillStyle = '#ffce38'
     c.fillText('×' + count, 221, 36, 52)
@@ -62,24 +78,16 @@ export class FoodView {
   private prev = ''
   constructor(scene: T.Scene) {
     scene.add(this.rack)
-    const shelves = group(this.rack)
-    this.trays = dishes.map((id, i) => {
-      const x = -4.322 + (i % 6) * 0.85,
-        dy = i >= 6 ? 0.399 : 0
-      box(shelves, steel, x, 0.985 + dy, -0.59, 0.754, 0.072, 0.55, 0.032)
-      box(shelves, 0x768687, x, 1.022 + dy, -0.59, 0.703, 0.008, 0.496)
-      return cabinet(this.rack, id, i)
-    })
-    batch(shelves)
+    this.trays = dishes.map((id) => cabinet(this.rack, id))
   }
   update(k: Kitchen | undefined, camera: T.PerspectiveCamera, rig: Rig, dirty = false, cooking = false) {
-    const compact = (k?.tier ?? 1) === 1
-    this.rack.scale.x = compact ? 0.303 : 1
-    this.rack.position.x = compact ? 0.603 : 0
-    this.trays.forEach((update, i) => {
-      const f = k?.trays[dishes[i]]
-      update(k ? (f?.count ?? 0) : 6, f?.quality ?? 100)
-    })
+    const { slots } = layouts[(k?.tier ?? 1) - 1]
+    let slot = 0
+    for (let i = 0; i < dishes.length; i++) {
+      const f = k?.trays[dishes[i]],
+        count = k ? (f?.count ?? 0) : 6
+      this.trays[i](count, f?.quality ?? 100, count ? slots[slot++] : undefined)
+    }
     const b = k?.batch,
       hand = this.hand.root
     hand.visible = !!k && !cooking && (dirty || !!b || !!Object.keys(k.plate).length)

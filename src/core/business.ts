@@ -144,8 +144,7 @@ export function roomFor(s: State, i: Item, id: Shop) {
   const k = s.kitchen,
     cold = items[i].days <= 7
   const capacity =
-    (s.estate.tier === 1 ? 3000 : 5000) +
-    (s.estate.tier - 1) * 4000 +
+    plans[s.estate.tier - 1].storage +
     (k.gear.includes('shelves') ? 5000 : 0) +
     (cold && k.gear.includes('fridge') ? 10000 : 0) +
     (cold && k.gear.includes('freezer') ? 15000 : 0)
@@ -331,6 +330,9 @@ export function clearTable(s: State, table: number) {
 export function washPlate(s: State) {
   if (!s.business.carrying || s.kitchen.plates >= s.business.dirty.length) return false
   s.business.carrying = false
+  // Leave time for the first report, then resume arrivals even if the guide is ignored.
+  if (s.guide.enabled && s.business.sales === 1 && !s.guide.done.includes('wash'))
+    s.business.delay = Math.max(35, s.business.delay)
   s.kitchen.plates++
   return true
 }
@@ -422,12 +424,6 @@ export function tickBusiness(s: State, dt: number) {
   }
   if (
     !learningCleanup &&
-    !(
-      s.guide.enabled &&
-      b.sales === 1 &&
-      s.guide.done.includes('wash') &&
-      !s.guide.done.includes('tomorrow')
-    ) &&
     !b.delay &&
     trading(s) &&
     b.queue.length < (s.estate.limit || b.dirty.length) &&

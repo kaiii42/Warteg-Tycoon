@@ -17,15 +17,6 @@ export const category: Record<Dish, string> = {
   jeruk: 'drink',
   annya: 'dessert',
 }
-export const icons: Record<string, string> = {
-  rice: '🍚',
-  main: '🍳',
-  side: '🍗',
-  veg: '🥬',
-  chili: '🌶',
-  drink: '🥤',
-  dessert: '🍪',
-}
 function profile(
   hunger: number,
   budget: number,

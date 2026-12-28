@@ -1,10 +1,29 @@
+import { layouts } from '../world/layout'
+import { households } from '../core/residents'
+export function placementErrors() {
+  const errors: string[] = []
+  for (const [i, l] of layouts.entries()) {
+    const [cx, cz, w, d] = l.stations.display
+    for (const a of l.slots) {
+      if (
+        Math.abs(a.x - cx) + 0.367 > w / 2 ||
+        Math.abs(a.z - cz) + 0.42 > d / 2 ||
+        l.slots.some((b) => a !== b && Math.abs(a.x - b.x) < 0.735 && Math.abs(a.y - b.y) < 0.36)
+      )
+        errors.push('Shelf ' + (i + 1))
+    }
+  }
+  for (const h of households)
+    for (const a of h.anchors) if (!clear(a.x, a.z, 0.23)) errors.push(h.name + ' ' + a.activity)
+  return errors
+}
 import { homes, roads, paths, validatePlots } from '../world/plots'
 import { district, shops, plans } from '../core/district'
 import { clear, spawn } from '../world/layout'
 import { schedule, neighbors } from '../core/neighbors'
 import { pose, approachTime, leaveTime } from '../world/route'
 export function validateWorld() {
-  const faults = validatePlots()
+  const faults = [...validatePlots(), ...placementErrors()]
   for (const [i, r] of [...roads, ...paths].entries()) {
     const horizontal = r.w > r.d
     for (let k = -Math.max(r.w, r.d) / 2 + 0.4; k < Math.max(r.w, r.d) / 2; k += 0.2) {

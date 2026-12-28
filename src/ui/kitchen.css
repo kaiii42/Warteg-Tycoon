@@ -154,3 +154,11 @@ body:has(#meter) #ui {
     font-size: 12px;
   }
 }
+.dish-icon {
+  margin-right: 0.22em;
+  width: 1.65em;
+  height: 1.65em;
+  vertical-align: middle;
+  flex-shrink: 0;
+  pointer-events: none;
+}

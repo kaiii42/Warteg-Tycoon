@@ -154,24 +154,36 @@ export const upgrades = {
 export type Gear = keyof typeof upgrades
 export const gear = Object.keys(upgrades) as Gear[]
 export const equipment = gear.slice(gear.indexOf('wok'))
-function plan(name: string, cost: number, rating: number, sales: number, bays: number, kit: Gear[]) {
+function plan(
+  displayColumns: number,
+  name: string,
+  cost: number,
+  rating: number,
+  sales: number,
+  bays: number,
+  kit: Gear[],
+) {
   return {
     name,
     cost,
     rating,
     sales,
     bays,
+    displayColumns,
+    storage: bays ? 5000 + (displayColumns - 2) * 4000 : 3000,
+    left: bays ? -5 : -1,
+    right: 5 + 3 * bays,
     capacity: 4 * (1 + bays),
     area: bays ? 80 + 24 * bays : 48,
     kit,
   }
 }
 export const plans = [
-  plan('Warisan Kakek', 0, 0, 0, 0, []),
-  plan('Warteg Sederhana', 450000, 45, 8, 1, ['paint', 'cabinet', 'shelves']),
-  plan('Warteg Modern', 1400000, 55, 30, 3, ['tiles', 'lights']),
-  plan('Rumah Makan Jae', 3800000, 65, 75, 6, ['counter', 'tables', 'sign']),
-  plan('Jae Culinary Empire', 9000000, 75, 150, 8, ['chairs', 'sink', 'decor']),
+  plan(2, 'Warisan Kakek', 0, 0, 0, 0, []),
+  plan(3, 'Warteg Sederhana', 450000, 45, 8, 1, ['paint', 'cabinet', 'shelves']),
+  plan(4, 'Warteg Modern', 1400000, 55, 30, 3, ['tiles', 'lights']),
+  plan(5, 'Rumah Makan Jae', 3800000, 65, 75, 6, ['counter', 'tables', 'sign']),
+  plan(6, 'Jae Culinary Empire', 9000000, 75, 150, 8, ['chairs', 'sink', 'decor']),
 ]
 export const bayTier = (bay: number) => plans.findIndex((p) => p.bays >= bay) + 1
 export const requiredTier = (key: Gear) =>

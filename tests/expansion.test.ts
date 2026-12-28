@@ -174,9 +174,9 @@ it('blocks unsafe renovations, expands collision boundaries, seats customers and
 })
 it('locks signature recipes until equipment is installed and carries chapter milestones through skipped guidance', () => {
   const s = initial()
-  expect(intro(s, true)).toContain('Untuk cucuku tersayang')
-  expect(journal(s, false)).toContain('Warisan Terakhir Kakek')
-  expect(journal(initial('sandbox'), true)).not.toContain('Surat Kakek')
+  expect(intro(s, true)).toContain('My dear grandchild')
+  expect(journal(s, false)).toContain('Grandfather’s Legacy')
+  expect(journal(initial('sandbox'), true)).not.toContain('Grandpa’s letter')
   for (const i of ingredients) s.kitchen.stock[i] = 4000
   expect(startBatch(s.kitchen, 'eilla')).toBe(false)
   expect(startBatch(s.kitchen, 'annya')).toBe(false)

@@ -376,3 +376,45 @@ button[data-do^='bind-'] {
     font-size: 31px;
   }
 }
+.feedback {
+  text-align: center;
+  min-width: 0;
+}
+.feedback fieldset {
+  margin: 0.5rem auto;
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.feedback fieldset button {
+  display: inline-flex;
+  padding: 0;
+  min-width: 0;
+  width: min(14vw, 48px);
+  font-size: 1.55rem;
+  color: #693608;
+  background: #ffcd48;
+}
+.feedback textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 2px solid #ba9061;
+  border-radius: 12px;
+  padding: 10px;
+  font: inherit;
+  resize: vertical;
+}
+.feedback img {
+  margin: auto;
+}
+.panel progress {
+  width: 100%;
+  accent-color: #118667;
+}
+.panel .line span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.panel .line strong {
+  flex-shrink: 1;
+}

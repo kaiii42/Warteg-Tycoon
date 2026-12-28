@@ -1,5 +1,5 @@
 import { t } from './game'
-import { requiredTier, type Gear } from './district'
+import { plans, requiredTier, type Gear } from './district'
 import type { Station } from '../world/layout'
 
 const ingredient = (
@@ -75,6 +75,9 @@ export const steps = {
 }
 type Action = keyof typeof steps
 function dish(
+  id: string,
+  en: string,
+  equipment: Gear | undefined,
   title: string,
   needs: Amounts,
   actions: Action[],
@@ -82,11 +85,38 @@ function dish(
   price: number,
   color: number,
 ) {
-  return { title, needs, actions, yieldCount, price, color }
+  return {
+    id,
+    icon: id,
+    model: id,
+    key: 'food.' + id,
+    en,
+    equipment,
+    tier: equipment ? requiredTier(equipment) : 1,
+    title,
+    needs,
+    actions,
+    yieldCount,
+    price,
+    color,
+  }
 }
 export const recipes = {
-  nasi: dish('Nasi Putih', { rice: 400, water: 600 }, ['wash', 'steam'], 4, 5000, 0xfff7d5),
+  nasi: dish(
+    'nasi',
+    'Steamed rice',
+    undefined,
+    'Nasi Putih',
+    { rice: 400, water: 600 },
+    ['wash', 'steam'],
+    4,
+    5000,
+    0xfff7d5,
+  ),
   ayam: dish(
+    'ayam',
+    'Fried chicken',
+    undefined,
     'Ayam Goreng',
     { chicken: 400, garlic: 12, salt: 5, oil: 80 },
     ['chop', 'fry'],
@@ -94,8 +124,21 @@ export const recipes = {
     12000,
     0xde641b,
   ),
-  telur: dish('Telur Dadar', { egg: 2, salt: 2, oil: 25 }, ['mix', 'fry'], 2, 6000, 0xffc02f),
+  telur: dish(
+    'telur',
+    'Omelette',
+    undefined,
+    'Telur Dadar',
+    { egg: 2, salt: 2, oil: 25 },
+    ['mix', 'fry'],
+    2,
+    6000,
+    0xffc02f,
+  ),
   tempe: dish(
+    'tempe',
+    'Fried tempeh',
+    undefined,
     'Tempe Goreng',
     { tempe: 200, garlic: 6, salt: 3, oil: 40 },
     ['chop', 'fry'],
@@ -104,6 +147,9 @@ export const recipes = {
     0xb76522,
   ),
   sambal: dish(
+    'sambal',
+    'Sambal terasi',
+    undefined,
     'Sambal Terasi',
     { chili: 50, garlic: 10, paste: 10, salt: 3 },
     ['grind'],
@@ -112,6 +158,9 @@ export const recipes = {
     0xcc2d10,
   ),
   teh: dish(
+    'teh',
+    'Iced sweet tea',
+    undefined,
     'Es Teh Manis',
     { tea: 8, sugar: 36, water: 500, ice: 120 },
     ['brew', 'pour'],
@@ -120,6 +169,9 @@ export const recipes = {
     0xcb6221,
   ),
   eilla: dish(
+    'eilla',
+    'Nasi Goreng Eilla',
+    'wok',
     'Nasi Goreng Eilla',
     { rice: 300, egg: 3, garlic: 12, shallot: 18, soy: 25, oil: 30, chili: 12, lpg: 1 },
     ['wash', 'steam', 'chop', 'heatWok', 'oil', 'spice', 'scramble', 'toss', 'finish'],
@@ -128,6 +180,9 @@ export const recipes = {
     0xb3591b,
   ),
   annya: dish(
+    'annya',
+    'Cookies Annya',
+    'oven',
     'Cookies Annya',
     { flour: 180, butter: 90, sugar: 75, egg: 1, chips: 50, lpg: 1 },
     ['measure', 'dough', 'chips', 'shape', 'tray', 'bake'],
@@ -136,6 +191,9 @@ export const recipes = {
     0xde9238,
   ),
   ikan: dish(
+    'ikan',
+    'Fried fish',
+    undefined,
     'Ikan Goreng',
     { fish: 500, garlic: 15, salt: 5, oil: 60, basil: 10, lpg: 1 },
     ['chop', 'fry'],
@@ -144,6 +202,9 @@ export const recipes = {
     0xb3702f,
   ),
   kangkung: dish(
+    'kangkung',
+    'Water spinach',
+    undefined,
     'Tumis Kangkung',
     { greens: 300, tomato: 50, garlic: 10, chili: 15, oil: 15, lpg: 1 },
     ['chop', 'saute'],
@@ -152,6 +213,9 @@ export const recipes = {
     0x548722,
   ),
   jeruk: dish(
+    'jeruk',
+    'Iced orange',
+    undefined,
     'Es Jeruk',
     { orange: 3, ice: 100, sugar: 24, water: 320 },
     ['squeeze', 'pour'],
@@ -160,6 +224,9 @@ export const recipes = {
     0xffa427,
   ),
   rendang: dish(
+    'rendang',
+    'Rendang',
+    'stove',
     'Rendang Sapi',
     { beef: 400, shallot: 25, chili: 25, garlic: 14, salt: 5, oil: 28, lpg: 2 },
     ['chop', 'grind', 'simmer'],
@@ -169,7 +236,12 @@ export const recipes = {
   ),
 }
 export type Dish = keyof typeof recipes
-export const requirement: Partial<Record<Dish, Gear>> = { eilla: 'wok', annya: 'oven', rendang: 'stove' }
+export const dishName = (id: Dish) => t(recipes[id].title, recipes[id].en)
+export const requirement = Object.fromEntries(
+  Object.entries(recipes)
+    .filter(([, v]) => v.equipment)
+    .map(([key, v]) => [key, v.equipment]),
+) as Partial<Record<Dish, Gear>>
 export function yieldSize(k: Kitchen, d: Dish) {
   const a = recipes[d].actions
   return (
@@ -182,6 +254,9 @@ export function yieldSize(k: Kitchen, d: Dish) {
   )
 }
 export const trayLimit = (k: Kitchen) => (k.gear.includes('cabinet') ? 36 : k.tier === 1 ? 12 : 24)
+export const displaySlots = (tier: number) => 2 * plans[tier - 1].displayColumns
+export const onDisplay = (k: Kitchen) =>
+  dishes.filter((id) => !!k.trays[id]?.count).slice(0, displaySlots(k.tier))
 export const dishes = Object.keys(recipes) as Dish[]
 type Serving = { count: number; quality: number }
 type Food = Partial<Record<Dish, Serving>>

@@ -1,3 +1,6 @@
+import { feedback, stars, exportNotes, listing } from './ui/feedback'
+import { msg, timeText } from './ui/locale'
+import { dishLabel } from './ui/food'
 import './ui/style.css'
 import './ui/kitchen.css'
 import './ui/guide.css'
@@ -100,7 +103,7 @@ function menu() {
   ui.innerHTML = `<div class="title"><div class="brand">${logo()}
  ${slots.length ? button('continue', t('Lanjutkan', 'Continue'), 'play', 'choice primary') : button('career', t('Mulai Main', 'New Game'), 'play', 'choice primary')}
  ${slots.length ? button('slots', t('Pilih Permainan', 'Choose game'), 'save', 'choice') : button('sandbox', t('Mode Sandbox', 'Sandbox Mode'), 'box', 'choice')}
- <div class="row">${round('settings', t('Pengaturan', 'Settings'), 'settings')}${round('controls', t('Kontrol', 'Controls'), 'controls')}${round('credits', t('Kredit', 'Credits'), 'info')}</div></div>
+ <div class="row">${round('settings', t('Pengaturan', 'Settings'), 'settings')}${round('controls', t('Kontrol', 'Controls'), 'controls')}${round('credits', t('Kredit', 'Credits'), 'info')}<button class="round" data-do="rate" aria-label="${msg('rate')}" title="${msg('rate')}">★</button></div></div>
  <div class="row top">${button('language', prefs.lang.toUpperCase(), 'globe', 'pill')}${round('sound', t('Suara', 'Sound'), prefs.sound ? 'audio' : 'muted')}${document.fullscreenEnabled ? round('fullscreen', t('Layar penuh', 'Fullscreen'), 'fullscreen') : ''}</div>
  <div class="app-footer">${appButtons}<button data-do="about" class="version" aria-label="${t('Tentang game', 'About Game')}"><b>${brand.credit}</b><span>v${brand.version} · ${brand.copyright}<span id="connection"></span></span></button></div></div>`
   renderAppStatus()
@@ -189,7 +192,11 @@ function updateHUD() {
         return a && Math.hypot(a.x - s.player.x, a.z - s.player.z) < interactionDistance
       })
     : undefined
-  const caption = active ? promptText(s, active) : local ? local.name + ' · ' + local.hello : ''
+  const caption = active
+    ? promptText(s, active)
+    : local
+      ? t(local.name, local.en[0]) + ' · ' + t(local.hello, local.en[1])
+      : ''
   const value = (!touch() && active ? '<kbd>' + key('use') + '</kbd>' : '') + caption
   if (prompt.innerHTML !== value) prompt.innerHTML = value
   prompt.disabled = !active
@@ -230,15 +237,20 @@ function updateHUD() {
       t('Hari ', 'Day ') +
       s.day +
       ' · ' +
-      String(Math.floor(s.minutes / 60)).padStart(2, '0') +
-      ':' +
-      String(Math.floor(s.minutes % 60)).padStart(2, '0') +
+      timeText(s.minutes) +
       ' · ' +
       status(s),
   )
-  const meal = b.carrying ? t('Piring kotor', 'Dirty plate') : held(s.kitchen)
-  txt('held', meal ? t('Dibawa · ', 'Holding · ') + meal : '')
-  txt(
+  const meal = b.carrying ? t('Piring kotor', 'Dirty plate') : held(s.kitchen, dishLabel)
+  const foodText = (id: string, html: string) => {
+    const node = el(id)
+    if (node.dataset.meal !== html) {
+      node.innerHTML = html
+      node.dataset.meal = html
+    }
+  }
+  foodText('held', meal ? t('Dibawa · ', 'Holding · ') + meal : '')
+  foodText(
     'order',
     c && c.stage !== 'arriving'
       ? guests[(c.id - 1) % guests.length] + ' · ' + order(s) + ' · ' + rp(c.total)
@@ -324,6 +336,7 @@ function pause() {
       button('dashboard', t('Laporan', 'Dashboard'), 'coin') +
       button('settings', t('Pengaturan', 'Settings'), 'settings') +
       button('controls', t('Kontrol', 'Controls'), 'controls') +
+      button('language', t('Bahasa · Indonesia', 'Language · English'), 'globe') +
       button('credits', t('Kredit', 'Credits'), 'info') +
       appButtons +
       button('quit', t('Simpan & Menu Utama', 'Save & main menu')),
@@ -406,6 +419,7 @@ function settings() {
       range('opacity', t('Opasitas', 'Opacity'), prefs.opacity, 40, 100, 1) +
       range('deadzone', t('Zona mati', 'Dead zone'), prefs.deadzone, 5, 35, 1) +
       '</details>' +
+      button('rate', msg('rate')) +
       button('apply', t('Terapkan', 'Apply'), undefined, 'primary') +
       (state
         ? ''
@@ -575,6 +589,14 @@ async function action(id: string) {
     if (!state || (await store(false))) activate()
     return
   }
+  if (id === 'rate') return dialog(msg('rate'), feedback())
+  if (id === 'store-review' && listing()) {
+    window.open(listing(), '_blank', 'noopener,noreferrer')
+    return
+  }
+  if (id.startsWith('star-')) return stars(+id.slice(5))
+  if (id === 'download-notes') return exportNotes()
+  if (id === 'later') return close()
   if (id === 'back') {
     if (state && layer.querySelector('.credits')) return pause()
     close()
@@ -640,7 +662,10 @@ async function action(id: string) {
     if (id === 'language') prefs.lang = prefs.lang === 'id' ? 'en' : 'id'
     else prefs.sound = !prefs.sound
     persistPreferences()
-    menu()
+    if (state) {
+      hud()
+      pause()
+    } else menu()
   }
   if (id === 'fullscreen') {
     try {
@@ -687,7 +712,7 @@ async function action(id: string) {
   }
   if (id === 'credits' || id === 'about') {
     const page = credits(id === 'about')
-    return dialog(page.heading, page.body)
+    return dialog(page.heading, page.body + (id === 'about' ? button('rate', msg('rate')) : ''))
   }
   if (id === 'use') return use()
   if (state) {
@@ -875,7 +900,7 @@ function input() {
       void action('controls')
       return
     }
-    if (e.code === 'F9' && diagnostic) {
+    if (e.code === 'F9' && desktopMode() && diagnostic) {
       e.preventDefault()
       if (!e.repeat) diagnostic.toggle()
       return
@@ -1017,6 +1042,17 @@ function input() {
   window.addEventListener('pagehide', suspend)
   window.addEventListener('focus', resume)
   window.addEventListener('pageshow', resume)
+  // A single history step lets Android Back dismiss a panel or pause play.
+  if (touch() || matchMedia('(display-mode: standalone)').matches) {
+    const guard = () => history.pushState({ game: true }, '')
+    if (!history.state?.game) guard()
+    window.addEventListener('popstate', () => {
+      if (!state && !modal()) return
+      guard()
+      if (modal()) void action('back')
+      else pause()
+    })
+  }
   document.onvisibilitychange = () => (document.hidden ? suspend() : resume())
   let portrait = innerHeight > innerWidth
   window.addEventListener('resize', () => {
@@ -1139,7 +1175,7 @@ async function start() {
   }
   view = new View()
   el('world').append(view.canvas)
-  if (import.meta.env.DEV) {
+  if (import.meta.env.DEV && desktopMode()) {
     diagnostic = (await import('./devtools/diagnostics')).diagnostics(view)
   }
   input()

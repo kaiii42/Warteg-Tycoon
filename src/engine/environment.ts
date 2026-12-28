@@ -2,18 +2,28 @@ import * as T from 'three'
 import { asphalt, random, luminous } from '../world/art'
 import { intensity } from '../core/weather'
 import { preferences, type State } from '../core/game'
-import { plans } from '../core/district'
+import { layouts } from '../world/layout'
+import { homes } from '../world/plots'
 import { ambience } from './sound'
 import type { Quality } from './quality'
 
+export const shelters = layouts.map((l) => [
+  { x: (l.left + l.right) / 2, z: -4, w: l.right - l.left + 0.44, d: 8.69 },
+  { x: l.bays ? 0 : 2, z: l.awning / 2, w: l.bays ? 10.25 : 6.2, d: l.awning + 0.12 },
+  ...(l.bays ? [{ x: 5 + l.bays * 1.5, z: 0.85, w: l.bays * 3 + 0.1, d: 1.8 }] : []),
+  { x: -1, z: 17.1, w: 35.24, d: 9.48 },
+  ...homes.map((h) => ({
+    ...h.bounds,
+    x: h.x + (h.rotation ? 0.4 : 0),
+    z: h.z + (h.rotation ? 0 : 0.4),
+    w: h.bounds.w + (h.rotation ? 1.56 : 0.58),
+    d: h.bounds.d + (h.rotation ? 0.58 : 1.56),
+  })),
+])
 export function covered(x: number, z: number, tier: number) {
-  if (z >= 12.43 && x >= -18.6 && x <= 16.6) return true
-  return (
-    z >= -8.32 &&
-    z <= (tier === 1 ? 1.48 : 2.19) &&
-    x >= (tier === 1 ? -1.1 : -5.1) &&
-    x <= 5.12 + plans[tier - 1].bays * 3
-  )
+  for (const r of shelters[tier - 1])
+    if (Math.abs(x - r.x) <= r.w / 2 && Math.abs(z - r.z) <= r.d / 2) return true
+  return false
 }
 export function daylight(minutes: number) {
   const elevation = Math.sin(((minutes - 360) * Math.PI) / 720)

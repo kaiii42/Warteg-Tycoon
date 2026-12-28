@@ -1,3 +1,4 @@
+import { plans } from './district'
 import type { State } from './game'
 import { current, steps, portions, recipes, dishes, available } from './kitchen'
 import { customer, matches, totals } from './business'
@@ -52,29 +53,44 @@ export function inspect(s: State, id: Station) {
   if (id === 'display' || id === 'pantry') mark(s, id)
   if (id === 'market' && marketOpen(s)) mark(s, 'market')
 }
+export function storyGoals(s: State, chapter = s.estate.chapter) {
+  const { business: b, estate: e, kitchen: k } = s
+  const goal = (key: string, value: number, target = 1) => ({
+    key,
+    value,
+    target,
+    done: value >= target,
+  })
+  const tier = (n: number) => goal('tier', e.tier, n)
+  const satisfied = (n: number) => goal('rating', b.rating, n)
+  const sold = (id: 'eilla' | 'annya') => goal(id, Number(b.ledger.some((row) => row.food.includes(id))))
+  switch (chapter) {
+    case 1:
+      return [goal('guest', b.sales)]
+    case 2:
+      return [
+        tier(2),
+        satisfied(plans[1].rating),
+        goal('profit', s.guide.bestProfit),
+        goal('shops', Object.values(e.suppliers).filter((v) => v.visits).length, 2),
+        goal('menu', new Set(b.ledger.flatMap((v) => v.food)).size, 3),
+      ]
+    case 3:
+      return [
+        tier(3),
+        goal('staff', e.staff),
+        satisfied(plans[2].rating),
+        goal('oven', Number(k.gear.includes('oven'))),
+      ]
+    case 4:
+      return [tier(4), satisfied(plans[3].rating), sold('eilla'), sold('annya')]
+    default:
+      return [tier(5), goal('profit', s.guide.bestProfit, targets.profit)]
+  }
+}
 export function advanceStory(s: State) {
   if (s.slot === 'sandbox') return
-  const b = s.business,
-    e = s.estate
-  if (e.chapter === 1 && b.sales > 0) e.chapter++
-  if (
-    e.chapter === 2 &&
-    e.tier >= 2 &&
-    b.rating >= 45 &&
-    s.guide.bestProfit > 0 &&
-    Object.values(e.suppliers).filter((v) => v.visits).length >= 2 &&
-    new Set(b.ledger.flatMap((v) => v.food)).size >= 3
-  )
-    e.chapter++
-  if (e.chapter === 3 && e.tier >= 3 && e.staff && b.rating >= 55 && s.kitchen.gear.includes('oven'))
-    e.chapter++
-  if (
-    e.chapter === 4 &&
-    e.tier >= 4 &&
-    b.rating >= 65 &&
-    ['eilla', 'annya'].every((id) => b.ledger.some((v) => v.food.some((i) => i === id)))
-  )
-    e.chapter++
+  while (s.estate.chapter < 5 && storyGoals(s).every((g) => g.done)) s.estate.chapter++
 }
 export function observe(s: State) {
   if (s.estate.chapter === 1 && s.business.sales) advanceStory(s)

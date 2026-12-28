@@ -1,5 +1,10 @@
 # Project state
-0.5.0 updates the world, service day and restaurant progression. Next measure sustained frame pacing on physical phones, reduce the cost of large dining rooms and add visible staff work routes. Keep gameplay actions shared between desktop and touch, and conserve inventory, payments and plate settings.
+0.6.0 is a web release candidate. Next verify sustained play on physical Android hardware and complete the owner steps in RELEASE_CHECKLIST.md. Android packaging is unsigned configuration only. No Google Play submission.
+
+- src/core/kitchen.ts and src/ui/food.ts define the twelve recipe identities and original SVG artwork. src/world/layout.ts derives 4/6/8/10/12 slots from the tier plans. A reserve tray remains part of the same inventory and automatically fills a free slot. Do not shrink the food or reintroduce the decor pot inside the glass.
+- src/core/guide.ts supplies both the Business Journey dashboard and story checks. The opening missions are optional. A 35-second minimum arrival delay after the first guided wash protects the first report.
+- New installations default to English. Keep saved language choices, Indonesian proper names and integer Rupiah. Feedback is local only. Do not enable a Play link until the listing is verified.
+- src/core/residents.ts and src/engine/residents.ts schedule up to 20 yard residents separately from four commuters and customers. Customer spoons and table settings share instance batches. Restaurant pitch infill and rain coverage use tier footprints. Inspect screenshots from scripts/scenes.mjs after any geometry change.
 
 - The map, collisions, waypoints and renovation previews use the same plans. src/world/plots.ts defines ten residential plots. src/devtools/validate.ts checks plots, road and sidewalk center lines, doors, resident routes, spawn and customer paths in Vitest. Run this when moving buildings or furniture.
 - The tier 1 shell in src/world/warteg.ts is 48 m². The other four plans have 104, 152, 224 and 272 m². Seat counts are 4, 8, 16, 28 and 36. Renovation includes fittings. Buy the wok at tier 2, oven with mixing kit at tier 3 and professional stove at tier 4. Keep fixtures, worktops and the display aligned.
@@ -8,29 +13,34 @@
 - Save schema 6 migrates formats 1–5 in src/save/store.ts. Old full-size kitchens receive enough space for installed equipment. Keep the previous snapshot, held dishes, customer states, chapter and guide flags.
 - Use .\warteg.cmd on this workspace. Build with VITE_BASE=/Warteg-Tycoon/. The main branch at kaiii42/Warteg-Tycoon deploys via GitHub Actions. Check the run and live asset revision before announcing a release.
 - F10 is desktop development only. Title, pause and keyboard use one action. Switching to touch restores the original state. Keep developer code behind import.meta.env.DEV and run the production audit. Brand identity comes from package.json.
-- 73 tests passed. Strict TypeScript, production audit and a 16-file offline pack passed. Chrome checked keyboard and touch service through day two, free play, key swaps, seven suppliers, F10 from title, introduction, play and pause, weather and crowd commands, mobile exclusion, layout bounds, rotation, gestures, branding, standalone layout, updates, offline save and restart, transfer, recovery and reconnect repair. See KNOWN_ISSUES.md.
+- 80 tests passed. Strict TypeScript, production audit and a 16-file offline pack passed. Chrome checked keyboard and touch service through day two, free play, key swaps, seven suppliers, F10 from title, introduction, play and pause, weather and crowd commands, mobile exclusion, layout bounds, rotation, gestures, branding, standalone layout, updates, offline save and restart, transfer, recovery and reconnect repair. See KNOWN_ISSUES.md.
 
-## Rendering checkpoint
+## Release measurements
 
-Run `node scripts/profile.mjs verified` against Vite on port 5173. Low, fixed resolution, shadows off, 6 warm-up and 120 measured frames, uncapped headless Chrome with SwiftShader allowed. Desktop 960×540 and touch emulation 844×390. Values show mean FPS / mean milliseconds / 1% low FPS from the 99th percentile frame time. The first number in each pair uses the 0.4.0 gameplay build. The residential view was outside the previous playable map. The largest restaurant and weather effects changed in scope.
+Run `node scripts/profile.mjs release` against Vite on port 5173. The paired scenes use Chrome, Low, no shadows, 120 frames per scene after warming up, 960×540 desktop and 844×390 touch emulation. Each performance cell gives 0.5.0 mean FPS → 0.6.0 mean FPS / ms per frame / 1% low FPS. Short renderer samples exclude the full HUD. They cannot establish a sustained phone frame rate.
 
-| Scene | Desktop before → after | Touch before → after | Desktop calls | Desktop triangles |
+| Scene | Desktop | Touch emulation | Desktop draws | Desktop triangles |
 | --- | --- | --- | --- | --- |
-| Kitchen | 144.1 / 6.9 / 126.6 → 144.8 / 6.9 / 111.1 | 144 / 6.9 / 126.6 → 143.9 / 6.9 / 135.1 | 36 → 28 | 62,856 → 24,180 |
-| Two diners | 144 / 6.9 / 137 → 141.1 / 7.1 / 126.6 | 141.7 / 7.1 / 128.2 → 144 / 6.9 / 122 | 127 → 110 | 139,954 → 107,734 |
-| Main road | 144 / 6.9 / 128.2 → 144 / 6.9 / 133.3 | 143.9 / 6.9 / 126.6 → 144 / 6.9 / 131.6 | 77 → 116 | 130,038 → 109,790 |
-| Suppliers | 144 / 6.9 / 126.6 → 144.1 / 6.9 / 137 | 144 / 6.9 / 138.9 → 144 / 6.9 / 137 | 155 → 82 | 102,334 → 78,370 |
-| Scheduled walk | 144 / 6.9 / 131.6 | 144 / 6.9 / 138.9 | 105 | 95,006 |
-| 16 diners | 144.4 / 6.9 / 129.9 | 144 / 6.9 / 135.1 | 255 | 347,082 |
-| Sunset | 144 / 6.9 / 97.1 | 144 / 6.9 / 126.6 | 101 | 74,070 |
-| Homes | 144.1 / 6.9 / 123.5 | 144 / 6.9 / 135.1 | 27 | 48,152 |
-| Front | 143.9 / 6.9 / 128.2 → 144 / 6.9 / 137 | 144 / 6.9 / 126.6 → 142.8 / 7 / 131.6 | 127 → 112 | 125,904 → 76,244 |
-| Rain | 144 / 6.9 / 125 → 144.1 / 6.9 / 135.1 | 144 / 6.9 / 137 → 140.1 / 7.1 / 70.4 | 78 → 117 | 130,038 → 112,350 |
-| Night | 144.1 / 6.9 / 137 → 144 / 6.9 / 135.1 | 144 / 6.9 / 137 → 135.1 / 7.4 / 52.9 | 72 → 84 | 130,028 → 87,164 |
-| Storm at night | 144 / 6.9 / 138.9 → 144 / 6.9 / 137 | 144 / 6.9 / 133.3 → 120.7 / 8.3 / 46.1 | 85 → 79 | 94,520 → 77,974 |
-| Market | 144 / 6.9 / 133.3 → 144 / 6.9 / 133.3 | 144 / 6.9 / 135.1 → 144 / 6.9 / 101 | 19 → 19 | 12,588 → 12,840 |
-| Tier 5 | 144 / 6.9 / 131.6 → 144.1 / 6.9 / 117.6 | 143.9 / 6.9 / 131.6 → 144 / 6.9 / 123.5 | 82 → 122 | 136,248 → 154,838 |
+| Tier 1 | 144 → 142.9 / 7 / 85.5 | 144 → 144 / 6.9 / 100 | 28 → 65 | 81762 |
+| Two diners | 120.8 → 143.6 / 7 / 90.9 | 144 → 143.9 / 6.9 / 88.5 | 110 → 108 | 114664 |
+| Main road | 115.8 → 142.8 / 7 / 80 | 143.9 → 144 / 6.9 / 88.5 | 116 → 155 | 118830 |
+| Shops | 90.9 → 143.3 / 7 / 102 | 144 → 143.7 / 7 / 78.7 | 82 → 121 | 96918 |
+| Walking | 144 → 143.9 / 7 / 81.3 | 144 → 144.1 / 6.9 / 98 | 105 → 113 | 98450 |
+| Tier 5 with 16 diners | 124.8 → 90.2 / 11.1 / 45.9 | 143.9 → 128.9 / 7.8 / 64.1 | 255 → 158 | 361334 |
+| Dusk | 126.4 → 127.2 / 7.9 / 52.6 | 144 → 144 / 6.9 / 99 | 101 → 114 | 87056 |
+| Housing | 144 → 141.4 / 7.1 / 71.4 | 144 → 144 / 6.9 / 96.2 | 27 → 46 | 58948 |
+| Front | 140.5 → 143 / 7 / 77.5 | 144 → 143.6 / 7 / 93.5 | 112 → 105 | 89110 |
+| Rain | 144 → 126.9 / 7.9 / 56.2 | 144.3 → 144.7 / 6.9 / 78.7 | 117 → 156 | 121390 |
+| Night | 144.3 → 141.6 / 7.1 / 75.2 | 144 → 144.1 / 6.9 / 90.1 | 84 → 108 | 95422 |
+| Storm | 144 → 143.5 / 7 / 85.5 | 144 → 144 / 6.9 / 88.5 | 79 → 87 | 81418 |
+| Supplier interior | 144 → 144 / 6.9 / 92.6 | 144 → 144 / 6.9 / 102 | 19 → 42 | 65044 |
+| Tier 5 | 144 → 144 / 6.9 / 86.2 | 144 → 130 / 7.7 / 53.8 | 122 → 124 | 155382 |
 
-Desktop scene submission took 1.88–4.24 ms, including 0.028–1.292 ms for characters and 0.019–0.093 ms for the environment. Separate WebGL timer samples reported 0.67–3.98 ms. Scene counters ranged from 19–47 geometries, 27–57 visible material references and 6–51 textures. Reported JS heap ranged from 18–34 MB. The harness also probes collision, aiming and service steps separately.
+Desktop scene submission took 3.2–8.79 ms, including 0.062–2.033 ms of animation and 0.021–0.163 ms of environment work. The WebGL timer reported 1.48–8.41 ms. Collision, aiming and business probes took 0.0004–0.004, 0.0016–0.0664 and 0–0.0028 ms respectively. Chrome reported 17–31 MB JS heap, 30–48 geometries, 23–51 visible materials and 6–41 textures. Sampled NPC counts were 0–16.
 
-The smaller stall and instanced rigs reduced geometry in the two-diner view. Open storefronts and the longer building add work. Measure sustained play, garbage collection, high-quality shadows and real phones separately. Short renderer samples exclude the full HUD and do not predict sustained device FPS.
+Desktop with the high-detail neighborhood (21 simulated characters), shadow map off → 2048, measured 133.9 → 124.6 FPS and 2.21 → 2.3 ms GPU. The pair recorded one garbage collection with 7.92 ms total and 7.916 ms peak. These two extra scenes run under tracing with the original context antialiasing setting.
+Touch emulation with the high-detail neighborhood (21 simulated characters), shadow map off → 2048, measured 137.1 → 143.4 FPS and 2.62 → 1.95 ms GPU. The pair recorded one garbage collection with 1.4 ms total and 1.399 ms peak. These two extra scenes run under tracing with the original context antialiasing setting.
+
+Open sightlines cost extra draw calls. The large dining room remains a priority for batching and CPU frame pacing. Recheck on a physical device before raising population limits.
+
+In a separate check immediately before batching plates and utensils, the 16-diner scene used 257 desktop and 270 touch draw calls. The final renderer used 158 and 162. Frame times varied across runs. The final desktop mean of 90.2 FPS is below the 100 FPS goal and the 0.5.0 sample. The separate high-detail shadow pair includes cached shadow maps and timing noise. The browser tests do not certify a physical Android installation.

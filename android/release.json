@@ -1,0 +1,11 @@
+{
+  "packageId": "io.github.kaiii42.wartegtycoon",
+  "appVersionCode": 1,
+  "display": "standalone",
+  "orientation": "landscape",
+  "enableNotifications": false,
+  "enableSiteSettingsShortcut": false,
+  "splashScreenFadeOutDuration": 200,
+  "fallbackType": "customtabs",
+  "fingerprints": []
+}

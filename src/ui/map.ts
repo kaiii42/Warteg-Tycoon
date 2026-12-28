@@ -36,7 +36,7 @@ export function mapPanel(s: State) {
 
  ${span < 34 ? `<text x="${(span + left + 29) / 2}" y="-4" font-size=".74" fill="#245334">Jae +</text>` : ''}
  <text x="0" y="6.93" fill="#fff">Jl. Melati</text>
- <text x="-12.5" y="11.65">Taman</text><text x="12" y="11.65">Parkir</text>
+ <text x="-12.5" y="11.65">${t('Taman', 'Park')}</text><text x="12" y="11.65">${t('Parkir', 'Parking')}</text>
  ${Object.entries(fixtures)
    .filter(([key, [x, z]]) => z <= 0 && x < span + left && !key.startsWith('door'))
    .map(
@@ -47,7 +47,7 @@ export function mapPanel(s: State) {
  ${shops
    .map((id, i) => {
      const { x, color, title } = district[id]
-     return `<rect x="${x - 2.4}" y="14.4" width="4.8" height="6.4" rx=".45" fill="#${color.toString(16)}"/><text x="${x}" y="16.8" fill="white">${i + 1}</text><text x="${x}" y="19" fill="white" textLength="4" lengthAdjust="spacingAndGlyphs">${id === 'market' ? 'Pasar' : title.split(' ')[1]}</text>`
+     return `<rect x="${x - 2.4}" y="14.4" width="4.8" height="6.4" rx=".45" fill="#${color.toString(16)}"/><text x="${x}" y="16.8" fill="white">${i + 1}</text><text x="${x}" y="19" fill="white" textLength="4" lengthAdjust="spacingAndGlyphs">${t(id === 'market' ? 'Pasar' : title.split(' ')[1], { market: 'Market', tools: 'Tools', builder: 'Builder', gas: 'Gas', meat: 'Meat', fish: 'Fish', grocer: 'Grocer' }[id])}</text>`
    })
    .join('')}
  ${goal ? `<path d="M${p.x} ${p.z} L${fixtures[goal][0]} ${fixtures[goal][1]}" stroke="#ffdd39" stroke-width=".24" stroke-dasharray=".53 .31"/><circle cx="${fixtures[goal][0]}" cy="${fixtures[goal][1]}" r=".65" fill="#ffdc18"/>` : ''}

@@ -56,6 +56,29 @@ export const fixtures: Record<Station, Bounds> = {
 }
 export const floor = (tier: number): Record<Station, Bounds> => (tier === 1 ? fixtures : expanded)
 export const stations = Object.keys(fixtures) as Station[]
+export const layouts = plans.map((plan, i) => {
+  const tier = i + 1,
+    stations = floor(tier),
+    [cx, z, width] = stations.display,
+    columns = plan.displayColumns
+  const pitch = Math.min(0.89, (width - 0.15) / columns)
+  const slots = Array.from({ length: columns * 2 }, (_, j) => ({
+    x: cx + ((j % columns) - (columns - 1) / 2) * pitch,
+    y: j < columns ? 1 : 1.416,
+    z: z - 0.035,
+    signY: j < columns ? 0.888 : 1.346,
+    signZ: -1.079,
+  }))
+  return {
+    ...plan,
+    stations,
+    slots,
+    pitch,
+    clearance: 0.29,
+    shelfWidth: columns * pitch,
+    awning: i ? 2.19 : 1.48,
+  }
+})
 type Block = Solid & { tier: number; only?: number }
 export const solids: Block[] = []
 const index = new Map<number, Block[]>(),
@@ -88,8 +111,7 @@ for (const a of homes)
     solid(b.x, b.z, b.w, b.d, b === a.bounds ? 6 : 1)
 for (const [i, plan] of plans.entries()) {
   const tier = i + 1,
-    left = i ? -5 : -1,
-    right = 5 + plan.bays * 3
+    { left, right } = plan
   const wall = (x: number, z: number, w: number, d: number, h = 4) => solid(x, z, w, d, h, 1, tier)
   wall((left + right) / 2, -8, right - left, 0.22)
   wall(left, -4, 0.22, 8)

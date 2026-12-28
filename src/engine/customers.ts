@@ -123,6 +123,7 @@ export class Customers {
             dirty,
           )
         }
+        if (!carry) crowd.table(root, frustum)
       }
       a.body.visible = !!c
       if (!c) {

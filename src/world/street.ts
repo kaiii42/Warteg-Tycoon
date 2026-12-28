@@ -1,3 +1,4 @@
+import { infill } from './warteg'
 import * as T from 'three'
 import {
   ball,
@@ -53,10 +54,25 @@ function neighborhood(g: T.Object3D) {
         box(p, tile, (side * (w + 0.54)) / 4, h + 0.36, 0, (w + 0.7) * 0.54, 0.19, 5.23).rotation.z =
           -side * 0.37
     }
-    if (a.type !== 'gable') {
-      box(p, tile, 0, h + 0.25, 0, w + 0.59, 0.24, 5.17).rotation.x = 0.127
+    if (a.type === 'gable') {
+      for (const side of [-1, 1])
+        infill(
+          p,
+          (side * w) / 4,
+          h,
+          0,
+          a.depth,
+          w / 2,
+          h + 0.36 + 0.135 * Math.tan(0.37),
+          0.37,
+          (side * Math.PI) / 2,
+        )
+      box(p, tile, 0, h + 0.36 + (w + 0.54) * 0.25 * Math.tan(0.37), 0, 0.23, 0.23, 5.31)
+    } else {
+      infill(p, 0, h, 0, w, a.depth, h + 0.32, 0.127)
+      box(p, tile, 0, h + 0.32, 0, w + 0.59, 0.24, 5.17).rotation.x = 0.127
       for (let j = 0; j < 12; j++)
-        box(p, 0x552e24, (j / 11 - 0.5) * (w + 0.46), h + 0.38, 0, 0.065, 0.07, 5.18).rotation.x = 0.127
+        box(p, 0x552e24, (j / 11 - 0.5) * (w + 0.46), h + 0.45, 0, 0.065, 0.07, 5.18).rotation.x = 0.127
     }
     for (let j = 0; j < (h > 4 ? 2 : 1); j++)
       for (const side of [-1, 1]) {
@@ -72,7 +88,7 @@ function neighborhood(g: T.Object3D) {
       box(p, cream, 0, 2.59, 2.69, w, 0.16, 1.17)
       box(p, dark, 0, 3.41, 3.21, w, 0.08, 0.08)
       for (let j = 0; j <= 10; j++) box(p, dark, (j / 10 - 0.5) * w, 3, 3.21, 0.05, 0.85, 0.05)
-    } else if (i % 2) awning(p, 0, 2.47, 3.31, w, 1.16, 0x208067, 11)
+    } else awning(p, 0, 2.47, 3.31, w, 1.16, 0x208067, 11)
     if (a.motorbike) scooter(p, -1.7, 3.39, 0, i % 4 ? green : red)
   }
   for (const x of [-19, -8, 4, 17, 28]) {
