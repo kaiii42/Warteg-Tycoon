@@ -19,7 +19,7 @@ import {
 } from '../src/core/business'
 import { dishes, plate, startBatch, recipes, ingredients, type Dish } from '../src/core/kitchen'
 import { types, meal, count, profiles, popularity } from '../src/core/orders'
-import { clear, walk, nearest, threshold, tableAt, fixtures } from '../src/world/layout'
+import { crossDoor, clear, walk, nearest, threshold, tableAt, fixtures } from '../src/world/layout'
 import { seats } from '../src/world/seats'
 import { decode } from '../src/save/store'
 import { execute } from '../src/devtools/trainer'
@@ -46,12 +46,20 @@ it.each(shops)('walks to %s, sees a merchant, preserves a held plate and leaves 
   for (let i = 0; i < 100; i++) walk(p, 0, 0.05, 1, 1380)
   expect(p.z).toBeLessThan(threshold)
   for (let i = 0; i < 100; i++) walk(p, 0, 0.05)
+  expect(p.z).toBeLessThan(threshold)
+  const legacy = { x, z: threshold + 0.01 }
+  walk(legacy, 0, 0.045, 1, 1380)
+  expect(legacy.z).toBeGreaterThan(threshold + 0.01)
+  expect(crossDoor(p, id, 1380)).toBe(false)
+  expect(crossDoor(p, id, 600)).toBe(true)
+  for (let j = 0; j < 50; j++) walk(p, 0, 0.05)
   expect(p.z).toBeGreaterThan(17)
   expect(nearest(p, p.yaw)).toBe(id)
   expect(servicePanel(s, id)).toContain(district[id].merchant)
   expect(decode(s)).toEqual(s)
   expect(clear(x + 1.65, threshold)).toBe(false)
   for (let i = 0; i < 100; i++) walk(p, 0, -0.05, 1, 1380)
+  expect(crossDoor(p, id, 1380)).toBe(true)
   expect(p.z).toBeLessThan(14)
   expect(s.kitchen.plate.tempe?.count).toBe(1)
 })

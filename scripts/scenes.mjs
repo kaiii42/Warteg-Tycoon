@@ -15,7 +15,7 @@ try {
     const { initial, preferences, View } = await import('/src/devtools/benchmark.ts')
     const { rebuild } = await import('/src/core/business.ts')
     const { climate } = await import('/src/core/weather.ts')
-    const { dishes } = await import('/src/core/kitchen.ts')
+    const { dishes, recipes, steps } = await import('/src/core/kitchen.ts')
     const { district, shops } = await import('/src/core/district.ts')
     await import('/src/ui/style.css')
     await document.fonts.load('32px "Lilita One"')
@@ -45,7 +45,48 @@ try {
         await new Promise(requestAnimationFrame)
       }
       if (v.currentTier !== t) throw Error('Stale tier')
+      if (v.commerce.active.length !== Number(scene in district)) throw Error('Unexpected interior')
       if (scene in district && !v.commerce.active.includes(scene)) throw Error('Missing ' + scene)
+    }
+    window.cook = (t, dish, index) => {
+      if (s.estate.tier !== t) rebuild(s, t)
+      const op = recipes[dish].actions[index]
+      Object.assign(s.player, { x: 0, z: -5 })
+      s.kitchen.batch = {
+        dish,
+        index,
+        hits: 1,
+        running: true,
+        score: 95,
+        elapsed: 2,
+        temp: 100,
+        heat: 1,
+        penalty: 0,
+      }
+      v.draw(s, 1 / 30, 0, true, false, 0, steps[op].at)
+      const p = v.camera.position
+      if (
+        v.cooking.blocked ||
+        !v.cooking.root.visible ||
+        p.z <= -7.85 ||
+        p.y >= 3.31 ||
+        p.x < (t === 1 ? -0.9 : -4.9)
+      )
+        throw Error([dish, op, t, p.toArray()])
+    }
+    window.check = () => {
+      let count = 0
+      for (let t = 1; t <= 5; t++) {
+        for (const dish of dishes)
+          recipes[dish].actions.forEach((_, i) => {
+            window.cook(t, dish, i)
+            count++
+          })
+        s.kitchen.batch = null
+        v.draw(s, 1 / 30)
+        if (v.cooking.root.visible || v.camera.view?.enabled) throw Error('Stale cooking')
+      }
+      return count
     }
     return shops
   })
@@ -54,7 +95,27 @@ try {
     await page.screenshot({ path: 'test-results/inspect-' + t + '-' + scene + '.jpg', quality: 90 })
   }
   for (let t = 1; t <= 5; t++) for (const scene of ['display', 'dining', 'roof']) await capture(t, scene)
-  for (const id of shops) await capture(1, id)
+  for (const id of shops) {
+    await capture(1, id)
+    await page.evaluate(() => window.shot(1, 'roof'))
+  }
+  console.log('Stage checks', await page.evaluate(() => window.check()))
+  for (const [t, dish, i] of [
+    [1, 'nasi', 0],
+    [1, 'nasi', 1],
+    [1, 'ayam', 0],
+    [1, 'teh', 0],
+    [1, 'sambal', 0],
+    [2, 'annya', 2],
+    [1, 'telur', 1],
+    [2, 'eilla', 7],
+    [3, 'annya', 5],
+    [5, 'ayam', 1],
+    [5, 'nasi', 0],
+  ]) {
+    await page.evaluate((args) => window.cook(...args), [t, dish, i])
+    await page.screenshot({ path: 'test-results/cook-' + t + '-' + dish + i + '.jpg' })
+  }
   assert.deepEqual(errors, [])
   console.log('Captured five displays, dining rooms in storms, facades and all seven suppliers.')
 } finally {

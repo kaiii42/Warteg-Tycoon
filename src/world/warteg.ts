@@ -1,3 +1,4 @@
+import { equipmentAt } from './workspace'
 import { layouts } from './layout'
 import * as T from 'three'
 import {
@@ -337,27 +338,11 @@ function inherited(p: T.Object3D, gear: Gear[]) {
       '#fff1bf',
     )
   }
-  box(p, steel, -0.46, 0.984, -7.36, 0.71, 0.06, 0.64)
-  box(p, 0x547882, -0.46, 1.016, -7.36, 0.56, 0.019, 0.5)
-  cyl(p, steel, -0.45, 1.23, -7.75, 0.027, 0.62)
-  box(p, steel, -0.45, 1.52, -7.57, 0.061, 0.06, 0.36)
-  cyl(p, cream, 0.44, 1.21, -7.34, 0.334, 0.48, 0.88)
-  cyl(p, 0x39745c, 0.44, 1.46, -7.34, 0.34, 0.08)
-  box(p, black, 0.44, 1.54, -7.34, 0.21, 0.08, 0.055)
-  box(p, red, 0.44, 1.23, -7.007, 0.12, 0.069, 0.048)
-  box(p, 0xde9a56, 1.46, 1, -7.36, 0.89, 0.09, 0.61)
-  for (let i = 0; i < 3; i++) ball(p, red, 1.21 + i * 0.15, 1.119, -7.33, 0.16)
-  box(p, steel, 2.65, 1.06, -7.36, 1, 0.186, 0.73)
-  cyl(p, black, 2.65, 1.19, -7.36, 0.31, 0.09)
-  cyl(p, 0x434444, 2.65, 1.3, -7.36, 0.397, 0.146, 0.68)
-  stick(p, wood, [2.93, 1.31, -7.36], [3.22, 1.4, -7.36])
   for (const x of [3.39, 4.73]) box(p, timber, x, 1.5, -7.35, 0.082, 1.13, 1)
   for (let i = 0; i < 3; i++) {
     box(p, wood, 4.06, 0.99 + i * 0.52, -7.35, 1.36, 0.06, 1)
     if (i < 2) bottles(p, 3.55, 1.03 + i * 0.52, -7.41, 6)
   }
-  bowl(p, -0.54, 0.962, -3.66, black, red, 0.28)
-  stick(p, steel, [-0.54, 1.1, -3.66], [-0.36, 1.41, -3.66])
   box(p, wood, 1.24, 1.066, -0.53, 0.67, 0.22, 0.58)
   box(p, black, 1.24, 1.19, -0.55, 0.43, 0.083, 0.33)
   for (let j = 0; j < 7; j++) box(p, cream, 1.07 + 0.055 * j, 1.236, -0.56, 0.036, 0.018, 0.15)
@@ -492,35 +477,6 @@ function kitchen(p: T.Object3D, tier: number, gear: Gear[]) {
         }
     }
     // Sink, cutting board and cleaver
-    box(p, steel, -3.88, 0.986, -7.338, 1.353, 0.077, 0.734, 0.036)
-    box(p, 0x547882, -3.88, 1.025, -7.338, 1.224, 0.019, 0.623)
-    cyl(p, steel, -3.88, 1.263, -7.759, 0.035, 0.64)
-    box(p, steel, -3.88, 1.56, -7.586, 0.069, 0.072, 0.38)
-    cyl(p, steel, -3.88, 1.51, -7.42, 0.04, 0.131)
-    box(p, 0xcd7c3d, -1.962, 1.003, -7.311, 1.166, 0.094, 0.669, 0.044)
-    for (let i = 0; i < 3; i++) ball(p, red, -1.578, 1.116, -7.49 + i * 0.158, 0.172)
-    // Electric rice cooker, stack of plates
-    cyl(p, black, 0.014, 1.023, -7.32, 0.341, 0.123)
-    cyl(p, cream, 0.014, 1.269, -7.32, 0.359, 0.415, 0.93)
-    cyl(p, green, 0.014, 1.489, -7.32, 0.37, 0.086)
-    ball(p, cream, 0.014, 1.536, -7.32, 0.715, 0.162, 0.715)
-    box(p, black, 0.014, 1.633, -7.32, 0.288, 0.071, 0.068, 0.028)
-    box(p, black, 0.014, 1.239, -6.96, 0.231, 0.146, 0.048)
-    box(p, red, 0.014, 1.24, -6.932, 0.127, 0.064, 0.013)
-    for (let j = 0; j < 6; j++) cyl(p, cream, 0.656, 0.995 + j * 0.04, -7.31, 0.229, 0.063, 0.7)
-    box(p, steel, 1.998, 1.036, -7.323, 1.618, 0.151, 0.762, 0.042)
-    for (const a of [1.623, 2.404]) {
-      cyl(p, black, a, 1.125, -7.333, 0.298, 0.08)
-      cyl(p, black, a, 1.037, -6.919, 0.066, 0.061).rotation.x = Math.PI / 2
-    }
-    if (has('wok')) {
-      cyl(p, black, 1.627, 1.286, -7.33, 0.414, 0.243, 0.432)
-      cyl(p, 0x484440, 1.627, 1.407, -7.33, 0.382, 0.015)
-      stick(p, wood, [1.328, 1.392, -7.323], [0.92, 1.49, -7.302], 0.052)
-    }
-    cyl(p, steel, 2.457, 1.399, -7.322, 0.306, 0.461)
-    ball(p, steel, 2.457, 1.635, -7.322, 0.669, 0.104, 0.669)
-    cyl(p, black, 2.457, 1.711, -7.322, 0.073, 0.062)
     if (has('fridge') || has('freezer')) {
       box(p, 0x97bfc0, 4.27, 1.117, -7.36, 1.084, 2.213, 1.037, 0.064)
       for (const [y, h] of [
@@ -540,8 +496,6 @@ function kitchen(p: T.Object3D, tier: number, gear: Gear[]) {
       box(p, wood, 3.354, 0.13 + i * 0.577, -7.339, 0.645, 0.091, 0.935)
       bowl(p, 3.354, 0.187 + i * 0.577, -7.182, cream, [green, red, gold, mint][i], 0.274)
     }
-    bowl(p, -2.77, 0.96, -3.66, black, red, 0.332)
-    stick(p, 0x414749, [-2.769, 1.138, -3.66], [-2.412, 1.441, -3.66], 0.065, 1.55)
     bottles(p, -1.697, 0.959, -3.857, 5)
     plant(p, -3.935, 0.96, -3.813, 0.468)
     box(p, black, 1.191, 1.108, -0.568, 0.645, 0.307, 0.41, 0.053)
@@ -576,9 +530,9 @@ function kitchen(p: T.Object3D, tier: number, gear: Gear[]) {
       box(p, steel, 1.99, 0.74, -6.72, 1.32, 0.05, 0.06)
     }
     if (has('wok')) label(p, 1.56, 0.63, -6.709, 0.76, 0.17, 'WAJAN', '#174a37', '#ffda85')
-    if (has('fryer')) box(p, steel, 2.7, 1.14, -7.33, 0.48, 0.29, 0.47)
+    if (has('fryer')) box(p, steel, 2.72, 1.105, -7.33, 0.39, 0.29, 0.47)
     for (const [i, id] of (['fridge', 'freezer', 'stove', 'cooker'] as const).entries())
-      if (has(id)) {
+      if (has(id) && !(id === 'stove' && has('oven'))) {
         const x = [3.53, 4.46, 2, 0.05][i]
         box(
           p,
@@ -602,10 +556,6 @@ function kitchen(p: T.Object3D, tier: number, gear: Gear[]) {
           '#ffe27a',
         )
       }
-    if (has('oven')) {
-      bowl(p, -1.55, 0.96, -7.31, steel, cream, 0.23)
-      box(p, steel, -1.94, 1.088, -7.56, 0.74, 0.035, 0.33)
-    }
   }
   for (const key of tables.slice(0, capacity / 2)) {
     const [x, z] = fixtures[key]
@@ -632,5 +582,6 @@ function kitchen(p: T.Object3D, tier: number, gear: Gear[]) {
 export function warteg(root: T.Object3D, tier = 1, gear: Gear[] = []) {
   if (tier > 1) box(root, 0x9d8b75, 0, -0.127, -4, 10, 0.228, 8)
   kitchen(root, tier, gear)
+  equipmentAt(root, tier)
   if (tier > 1) front(root, gear)
 }

@@ -30,7 +30,7 @@ function facade(root: T.Group, id: Shop, i: number) {
   box(root, 0xead7b0, 0, h / 2 + 0.0, -7, 5, h, 0.2)
   box(root, cream, 0, -0.055, -3.5, 5, 0.11, 7)
   for (const sign of [-1, 1]) {
-    box(root, cream, sign * 2.45, h / 2, -3.5, 0.12, h, 7)
+    box(root, cream, sign * 2.435, h / 2, -3.5, 0.12, h, 6.8)
     box(root, c, sign * 1.7, 1.28, 0, 1.6, 2.56, 0.19)
     box(root, cream, sign * 1.65, 1.49, 0.105, 1.22, 1.52, 0.07)
     box(root, luminous, sign * 1.65, 1.49, 0.15, 1.06, 1.34, 0.04)
@@ -56,9 +56,13 @@ function facade(root: T.Group, id: Shop, i: number) {
   label(root, 0, 3.49, 0.35, 4.54, 0.81, a.title.toUpperCase(), bg, '#fff5cb')
   label(root, -1.66, 0.51, 0.12, 1.36, 0.29, hours(id), '#203932', '#ffec8f')
   batch(root)
-  const shutter = group(root, 0, 2.44, 0.05)
-  box(shutter, steel, 0, -1.22, 0, 1.82, 2.44, 0.085)
-  for (let j = 0; j < 16; j++) box(shutter, 0x757977, 0, -0.11 - 0.15 * j, 0, 1.82, 0.02, 0.105)
+  const shutter = group(root, 0, 0, 0)
+  box(shutter, wood, 0, 1.2, 0, 1.72, 2.4, 0.1)
+  for (const side of [-1, 1]) {
+    box(shutter, c, 0, 1.47, side * 0.055, 1.47, 1.56, 0.018)
+    box(shutter, gold, 0.61, 1.06, side * 0.095, 0.066, 0.32, 0.08)
+  }
+  for (const x of [-0.865, 0.865]) box(shutter, wood, x, 1.21, 0, 0.035, 2.42, 0.18)
   batch(shutter)
   return shutter
 }
@@ -93,8 +97,29 @@ function interior(root: T.Group, id: Shop) {
               0.24,
               0.21,
             )
-        } else if (id === 'gas' || id === 'tools')
-          cyl(room, id === 'gas' ? 0x39ae68 : steel, x, y + 0.18, z, 0.15, 0.29, 0.87, 8)
+        } else if (id === 'tools') {
+          if (j === 1) {
+            cyl(room, black, x, y + 0.11, z, 0.17, 0.15, 0.53)
+            box(room, wood, x - side * 0.16, y + 0.18, z, 0.26, 0.038, 0.04)
+          } else if (j === 2) {
+            box(room, steel, x, y + 0.17, z, 0.36, 0.28, 0.32)
+            box(room, black, x - side * 0.187, y + 0.17, z, 0.018, 0.19, 0.26)
+          } else {
+            cyl(room, cream, x, y + 0.16, z, 0.15, 0.26)
+            cyl(room, c, x, y + 0.305, z, 0.153, 0.035)
+          }
+        } else if (id === 'builder') {
+          for (let n = 0; n < 3; n++)
+            box(room, j ? wood : steel, x, y + 0.078 + n * 0.095, z, 0.52, 0.087, 0.28)
+        } else if (id === 'grocer') {
+          if (j === 1) {
+            cyl(room, gold, x, y + 0.15, z, 0.087, 0.24)
+            cyl(room, red, x, y + 0.29, z, 0.046, 0.058)
+          } else cyl(room, cream, x, y + 0.17, z, 0.126, 0.277, 1.22)
+        } else if (id === 'meat' || id === 'fish') {
+          box(room, cream, x, y + 0.052, z, 0.48, 0.044, 0.34)
+          cyl(room, id === 'meat' ? red : steel, x, y + 0.127, z, 0.146, 0.11, 0.9)
+        } else if (id === 'gas') cyl(room, 0x39ae68, x, y + 0.18, z, 0.15, 0.29, 0.87, 8)
         else box(room, color, x, y + 0.175, z, 0.4, 0.28, 0.31)
       }
     }
@@ -148,55 +173,41 @@ export class Commerce {
       root.rotation.y = Math.PI
       const door = facade(root, id, i)
       const sign = label(root, 1.66, 0.51, 0.13, 1.31, 0.29, 'TUTUP', '#902f26', '#fff4c6')
-      door.scale.y = 0.028
+      door.scale.y = 1
       return {
         id,
         root,
         door,
         sign,
-        passage: false,
+
         inside: undefined as T.Group | undefined,
         box: new T.Box3().setFromObject(root),
       }
     })
   }
   update(
-    eye: T.Vector3,
+    _eye: T.Vector3,
     p: { x: number; z: number },
     minutes: number,
     frustum: T.Frustum,
-    dt: number,
-    distance: number,
+    _dt: number,
+    _distance: number,
   ) {
     this.visible = 0
     this.active.length = 0
     this.light.visible = false
     for (const v of this.parts) {
-      const { root, id, door } = v
+      const { root, id } = v
       const dx = Math.abs(root.position.x - p.x),
         dz = p.z - threshold
       const here = dx < 2.5 && dz >= 0
       const open = isOpen(minutes, id)
-      // Only an open doorway or a player on the inside may start an exit.
-      v.passage = here || (dx < 1.1 && dz > -0.46 && (open || v.passage))
-      root.visible =
-        here ||
-        (eye.distanceToSquared(root.position) < (distance + 49) ** 2 && frustum.intersectsBox(v.box))
-      if (!root.visible) {
-        door.scale.y = open || v.passage ? 0.028 : 1
-        continue
-      }
+      root.visible = here || (p.z < threshold && frustum.intersectsBox(v.box))
+      if (v.inside) v.inside.visible = here
+      if (!root.visible) continue
       this.visible++
-      const occupied = v.passage
       v.sign.visible = !open
-      // A closed shop still allows passage out, including at the threshold.
-      door.scale.y = open || occupied ? 0.028 : T.MathUtils.damp(door.scale.y, 1, 9, dt)
-      door.visible = door.scale.y > 0.03
-      const seeInside =
-        here ||
-        ((open || occupied) &&
-          Math.abs(root.position.x - eye.x) < 3.55 + Math.max(0, threshold - eye.z) * 0.38 &&
-          eye.distanceToSquared(root.position) < 32 ** 2)
+      const seeInside = here
       if (!v.inside && seeInside) v.inside = interior(root, id)
       if (v.inside) v.inside.visible = seeInside
       if (v.inside?.visible) this.active.push(id)

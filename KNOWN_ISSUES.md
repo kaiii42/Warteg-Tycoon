@@ -1,4 +1,5 @@
 # Known limitations
+- Supplier rooms are cached for reuse after the first visit. Hidden rooms still retain geometry. Cooking uses pooled models and stylized ingredients. Automated clearance checks cover the default fixture layouts and representative screenshots, without exhaustive checks of every camera angle, upgrade combination or physical device.
 - Android packaging, device tests, signing, origin verification, native reviews and Play approval remain open. See [release checklist](RELEASE_CHECKLIST.md). Browser feedback saves a local file only.
 - Visual checks cover representative angles at every tier. Camera and rain tests use approximate bounds. Minor hand contacts, transitions, distant props or intersections can still vary by angle.
 - Playable interiors include Warteg Jae and seven suppliers. Houses remain scenery. The expanded street is larger than the initial area target to fit the seven shop fronts and their interiors.

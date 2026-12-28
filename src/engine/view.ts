@@ -10,7 +10,7 @@ import { animate, person } from '../world/rig'
 import { portions } from '../core/kitchen'
 import { warteg } from '../world/warteg'
 import { Commerce } from '../world/commerce'
-import { layouts, nearby } from '../world/layout'
+import { threshold, layouts, nearby } from '../world/layout'
 import { Crowd, actor, turn } from './crowd'
 import { intensity } from '../core/weather'
 import { neighbors, schedule, simulationDistance } from '../core/neighbors'
@@ -146,11 +146,12 @@ export class View {
   private frustum = new T.Frustum()
   private clip = new T.Matrix4()
   private food = new FoodView(this.scene)
-  private cooking = new CookingView(this.scene)
+  readonly cooking = new CookingView(this.scene)
   private customers = new Customers(this.scene)
   private environment: Environment
   private clock = 0
   private followDistance = 0
+  cameraBlocked = false
   private cut = true
   zoom = 1
   get customersVisible() {
@@ -278,8 +279,17 @@ export class View {
     if (Math.hypot(dx, dz) > interaction.reach + 0.02) return
     if (nearest(p, Math.atan2(-dx, -dz), -0.14, interaction.reach, s.estate.tier) === key) return key
   }
-  draw(s: State | undefined, dt: number, speed = 0, cooking = false, story = false, offset = 0) {
+  draw(
+    s: State | undefined,
+    dt: number,
+    speed = 0,
+    cooking = false,
+    story = false,
+    offset = 0,
+    station?: Station,
+  ) {
     const frameStart = performance.now()
+    this.cameraBlocked = false
     this.remodel(s)
     this.openSign.visible = !s || trading(s)
     this.shutSign.visible = !this.openSign.visible
@@ -323,6 +333,7 @@ export class View {
       while (distance + 0.076 < range) {
         this.dest.copy(this.focus).addScaledVector(dir, -(distance + 0.076))
         if (
+          Math.abs(this.dest.z - threshold) < 0.27 ||
           !clear(this.dest.x, this.dest.z, 0.19, this.dest.y - 0.2, s.estate.tier, s.minutes) ||
           (this.dest.z >= 13.05 && this.dest.y > 2.36) ||
           this.dest.y < 0.29 ||
@@ -334,6 +345,7 @@ export class View {
       }
       // Dampen extension along the tested ray. Lateral interpolation can cut through corners.
       distance = this.crowd.cameraLimit(this.focus, dir, distance)
+      this.cameraBlocked = distance + 0.076 < range
       this.followDistance = this.cut
         ? distance
         : Math.min(distance, T.MathUtils.damp(this.followDistance, distance, 13, dt))
@@ -363,7 +375,8 @@ export class View {
       a.body.visible = false
       this.cut = true
     }
-    this.cooking.update(c, cooking && s ? s.kitchen.batch : null, this.clock, dt)
+    this.cooking.update(c, cooking && s ? s.kitchen.batch : null, this.clock, dt, this.tier, station)
+    if (cooking) this.cameraBlocked = this.cooking.blocked
     c.updateProjectionMatrix()
     this.food.update(s?.kitchen, c, a, s?.business.carrying, cooking)
     const weatherStart = performance.now()
@@ -375,6 +388,7 @@ export class View {
       this.clip.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse),
     )
     const eye = c.position
+    this.street.visible = this.building.visible = !s || s.player.z < threshold
     this.commerce.update(
       eye,
       s?.player ?? eye,

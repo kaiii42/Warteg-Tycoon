@@ -185,10 +185,25 @@ export function clear(x: number, z: number, r = 0.29, height = 0, tier = 1, minu
     return dx * dx + dz * dz < r * r
   })
 }
+export function crossDoor(p: Point, id: Shop, minutes: number) {
+  const x = district[id].x
+  const exit = p.z >= threshold
+  if (Math.abs(p.x - x) > 1.65 || Math.abs(p.z - threshold) > 1.8 || (!exit && !isOpen(minutes, id)))
+    return false
+  p.x = x
+  p.z = threshold + (exit ? -1 : 1)
+  return true
+}
 export function walk(p: Point, dx: number, dz: number, tier = 1, minutes = 480) {
   const time = p.z >= threshold || (p.z >= threshold - 0.4 && dz <= 0) ? 480 : minutes
   if (clear(p.x + dx, p.z, 0.29, 0, tier, time)) p.x += dx
-  if (clear(p.x, p.z + dz, 0.29, 0, tier, time)) p.z += dz
+  if (
+    (Math.abs(p.z + dz - threshold) > 0.39 ||
+      Math.abs(p.z + dz - threshold) > Math.abs(p.z - threshold)) &&
+    (p.z - threshold) * (p.z + dz - threshold) >= 0 &&
+    clear(p.x, p.z + dz, 0.29, 0, tier, time)
+  )
+    p.z += dz
 }
 export const interaction = { reach: 1.65 }
 // Only the first intersected footprint is eligible. A nearer counter blocks the ray even if the

@@ -183,8 +183,12 @@ function inspector(s: State) {
     '</details>'
   )
 }
-import { current, ingredients, items, recipes, dishes, plate, portions } from '../core/kitchen'
+import { workspace } from '../world/workspace'
+import { current, steps, ingredients, items, recipes, dishes, plate, portions } from '../core/kitchen'
 import { guide, chapter } from '../core/guide'
+const previews = dishes.flatMap((dish) =>
+  recipes[dish].actions.map((op, index) => ({ dish, op, index })),
+)
 
 type Command = {
   id: string
@@ -451,6 +455,31 @@ trainerCommands.push(
     (s, n) => spawnOrder(s, 'lapar', forced[n - 1]),
     idle,
   ),
+  command(
+    'World',
+    'cookstage',
+    'Cooking stage (press E) ' +
+      previews.map(({ dish, op }, i) => i + 1 + ' ' + dish + '/' + op).join(', '),
+    previews.length,
+    (s, n) => {
+      const { dish, index, op } = previews[n - 1]
+      const { x, z } = workspace(s.estate.tier, steps[op].at)
+      Object.assign(s.player, { x, z: z + 1.12, yaw: 0, pitch: -0.38 })
+      s.kitchen.batch = {
+        dish,
+        index,
+        score: 100,
+        hits: 0,
+        elapsed: 0,
+        heat: 0,
+        temp: 25,
+        penalty: 0,
+        running: false,
+      }
+      return true
+    },
+    idle,
+  ),
   command('World', 'warp', 'Visit shop · ' + shops.join(', '), shops.length, (s, n) => {
     Object.assign(s.player, { x: district[shops[n - 1]].x, z: 16.97, yaw: Math.PI, pitch: -0.14 })
     return true
@@ -645,11 +674,55 @@ trainerCommands.push(
 function audit(s: State, v?: View) {
   const l = layouts[s.estate.tier - 1]
   const c = v?.camera.position
+  const b = s.kitchen.batch
+  const anchors = (['sink', 'prep', 'rice', 'stove', 'mortar'] as const)
+    .map((k) => {
+      const { x, base, z } = workspace(s.estate.tier, k)
+      return k + ' ' + [x, base, z].map((n) => n.toFixed(2)).join(' ')
+    })
+    .join('<br>')
+  let temporary = 0
+  const materials = new Set()
+  v?.scene.traverseVisible((o) => {
+    if ('material' in o) materials.add(o.material)
+  })
+  v?.cooking.root.traverseVisible((o) => {
+    if ('isMesh' in o) temporary++
+  })
   const errors = [...placementErrors(), ...foodErrors(), ...translationErrors()]
   return (
     '<details><summary>QA · icons, language, placement · ' +
     (errors.join(', ') || 'OK') +
     '</summary>' +
+    '<p>Station XYZ<br>' +
+    anchors +
+    '<br>Camera ' +
+    c
+      ?.toArray()
+      .map((n) => n.toFixed(2))
+      .join(' ') +
+    ' blocked ' +
+    v?.cameraBlocked +
+    '<br>Interior ' +
+    (v?.commerce.active.join(', ') || 'outdoors') +
+    ' / visible shops ' +
+    v?.commerce.visible +
+    '<br>Active materials ' +
+    materials.size +
+    ' / geometries ' +
+    v?.renderer.info.memory.geometries +
+    '<br>Cooking ' +
+    (b ? b.dish + ' ' + current(b) : 'idle') +
+    ' / temporary meshes ' +
+    temporary +
+    ' / ingredient origin ' +
+    (temporary
+      ? v?.cooking.root.position
+          .toArray()
+          .map((n) => n.toFixed(2))
+          .join(' ')
+      : '-') +
+    '</p>' +
     '<p>Red collision bounds · green interaction radius · blue roof & shelter · pink anchors</p>' +
     '<p>Camera sweep radius 0.19 m · LOD ' +
     v?.crowd.counts.join('/') +

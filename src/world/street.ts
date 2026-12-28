@@ -36,7 +36,7 @@ function neighborhood(g: T.Object3D) {
     box(p, 0x789842, 0, -0.053, 3.4, 6, 0.094, 2.3)
     box(p, 0xb29e82, 0, -0.022, 3.48, 1.98, 0.067, 2.5)
     for (const side of [-1, 1]) {
-      box(p, wood, side * 2, 0.44, 4.44, 1.9, 0.11, 0.09)
+      box(p, wood, side * 2, 0.44, 4.365, 1.9, 0.11, 0.065)
       for (let j = 0; j < 6; j++)
         box(p, i % 2 ? cream : wood, side * (1.16 + j * 0.33), 0.38, 4.44, 0.19, 0.82, 0.09)
       for (let j = 0; j < 3; j++)

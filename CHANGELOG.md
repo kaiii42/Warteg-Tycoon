@@ -1,5 +1,11 @@
 # Changelog
 
+## Web stability update after 0.6.0
+
+- Aligned cooking close-ups, food, cookware and effects to the selected station across five kitchen tiers. Added camera clearance checks, rice grains and step-specific visuals.
+- Replaced walk-through supplier entrances with keyboard and touch door interactions. Isolated interiors, retained after-hours exits and removed the distance cutoff on visible shop facades.
+- Separated fence surfaces and removed competing kitchen geometry. Extended desktop development diagnostics, cooking previews and browser regression coverage.
+
 ## 0.6.0 · Web release candidate
 
 **WARTEG TYCOON | Made by Developer Jae**

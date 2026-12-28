@@ -1,4 +1,9 @@
 # Project state
+Post-0.6.0 web stability update on main. Retain the 0.6.0 release tag. The worker cache is content-versioned.
+- src/world/workspace.ts derives the kitchen equipment and close-ups from floor(tier). Use scripts/scenes.mjs against the dev server for the 175 stage/tier combinations and cleanup checks. The desktop dev trainer has cookstage and preview as separate commands.
+- Use the shared interaction at each supplier door in both directions. crossDoor preserves the save format. Only the occupied interior is visible. scripts/loop.mjs covers the two-way guided trip.
+- Chrome low preset, dynamic resolution off, scripts/profile.mjs stability measured 21 calls and 12,948 triangles inside a supplier, 6.9 ms/frame on both desktop and touch emulation. The feast scene measured 16.4 and 9.0 ms respectively. Repeat on hardware before making mobile performance claims.
+
 0.6.0 is a web release candidate. Next verify sustained play on physical Android hardware and complete the owner steps in RELEASE_CHECKLIST.md. Android packaging is unsigned configuration only. No Google Play submission.
 
 - src/core/kitchen.ts and src/ui/food.ts define the twelve recipe identities and original SVG artwork. src/world/layout.ts derives 4/6/8/10/12 slots from the tier plans. A reserve tray remains part of the same inventory and automatically fills a free slot. Do not shrink the food or reintroduce the decor pot inside the glass.

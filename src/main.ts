@@ -30,8 +30,8 @@ import { current, steps } from './core/kitchen'
 import { businessAction, dashboard, order, prices, servicePanel, shop } from './ui/shop'
 import { tickBusiness, customer, guests, matches } from './core/business'
 import { advanceTime, canSleep, newDay } from './core/day'
-import { doorOf, threshold, worktop, interaction } from './world/layout'
-import { district, isShop, hours, isOpen } from './core/district'
+import { crossDoor, doorOf, threshold, worktop, interaction } from './world/layout'
+import { isShop, hours, isOpen } from './core/district'
 import { intensity } from './core/weather'
 import { neighbors, schedule, interactionDistance } from './core/neighbors'
 import { deed } from './ui/guide'
@@ -435,6 +435,7 @@ function persistPreferences() {
   }
   document.documentElement.lang = prefs.lang
 }
+let transitioning = false
 function use(selected?: Station) {
   if (!state) return
   station = selected ?? (modal() ? station : target())
@@ -444,9 +445,23 @@ function use(selected?: Station) {
     const p = state.player,
       exit = p.z >= threshold
     if (!exit && !isOpen(state.minutes, door)) return notify(t('Tutup · ', 'Closed · ') + hours(door))
-    p.x = district[door].x
-    p.z = threshold + (exit ? -1 : 1)
-    movement.reset()
+    if (transitioning) return
+    transitioning = true
+    resetInput()
+    const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 120
+    const canvas = view.canvas
+    canvas.style.transition = 'opacity ' + duration + 'ms'
+    canvas.style.opacity = '0'
+    setTimeout(() => {
+      if (state?.player === p && crossDoor(p, door, state.minutes)) {
+        p.pitch = -0.1
+        view.zoom = 1
+      }
+      canvas.style.opacity = '1'
+      setTimeout(() => {
+        transitioning = false
+      }, duration + 80)
+    }, duration)
     return
   }
   inspect(state, station)
@@ -507,6 +522,7 @@ async function store(show: boolean) {
   }
 }
 async function action(id: string) {
+  if (transitioning) return
   if (document.hidden || background || interrupted) return
   if (import.meta.env.DEV && id === 'trainer') {
     if (!desktopMode()) return
@@ -1085,7 +1101,7 @@ function frame(now: number) {
   previous = now
   if (interrupted || background || document.hidden) return
   if (state && modal() && document.hasFocus()) animateCooking(state.kitchen, dt)
-  if (state && !modal()) {
+  if (state && !modal() && !transitioning) {
     const startLogic = import.meta.env.DEV ? performance.now() : 0
     acc += dt
     const held = (cmd: Action) => Number(keys.has(bindings[cmd]))
@@ -1136,6 +1152,7 @@ function frame(now: number) {
     !!el('meter'),
     !!layer.querySelector('.story'),
     modal() ? 0 : acc,
+    station,
   )
   diagnostic?.update(state, elapsed)
 }
